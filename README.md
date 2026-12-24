@@ -67,6 +67,11 @@ rendez l'appartenance à une organisation obligatoire dans les réglages Clerk.
   fait refuser par le navigateur tout envoi vers un autre site que Statys, et
   Clerk s'il est configuré. Un service tiers (mesure d'audience, barre d'outils
   des aperçus Vercel…) doit y être ajouté explicitement pour fonctionner.
+- **Lecture des fichiers Excel** : SheetJS ne publie plus ses correctifs sur npm.
+  `xlsx` s'installe donc depuis `vendor/`, et `npm audit` ne le surveille pas.
+  Pour le mettre à jour, déposez-y la dernière version de
+  [cdn.sheetjs.com](https://cdn.sheetjs.com), puis
+  `npm install xlsx@file:vendor/xlsx-<version>.tgz`.
 - **Journal d'audit** : les connexions sont tracées nativement par Clerk
   (dashboard → Users/Sessions) ; chaque export PDF écrit une ligne JSON
   `pdf_export` dans les logs Vercel de la fonction Python. `user_id` et

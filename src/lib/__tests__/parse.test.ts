@@ -206,4 +206,21 @@ describe("import Excel", () => {
     expect(chosen.rows).toEqual([["Niamey", 9]]);
     await expect(parse("classeur.xlsx", buffer, { sheetName: "Garde" })).rejects.toThrow("Garde");
   });
+
+  it("lit un classeur piégé sans contaminer la page", async () => {
+    const A1 = { ...text("agence"), c: [{ a: "auteur", t: "à vérifier" }] };
+    const buffer = workbook({ F: { "!ref": "A1:A2" as never, A1, A2: text("Zinder") } });
+    // Commentaire rattaché à « __proto__ » et non à une cellule : avec xlsx < 0.19.3
+    // (CVE-2023-30533), tous les objets de la page recevaient une propriété « c ».
+    const zip = XLSX.CFB.read(new Uint8Array(buffer), { type: "array" });
+    const comments = XLSX.CFB.find(zip, "/xl/comments1.xml");
+    const xml = new TextDecoder().decode(new Uint8Array(comments.content));
+    expect(xml).toContain('ref="A1"');
+    comments.content = new TextEncoder().encode(xml.replace('ref="A1"', 'ref="__proto__"'));
+    comments.size = comments.content.length;
+
+    const ds = await parse("piege.xlsx", XLSX.CFB.write(zip, { type: "array", fileType: "zip" }));
+    expect(ds.rows).toEqual([["Zinder"]]);
+    expect("c" in {}).toBe(false);
+  });
 });
