@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Dataset } from "@/lib/dataset";
+import { analysisKey, Dataset } from "@/lib/dataset";
 import { useSession } from "@/lib/store";
 import { buildCrosstab, MAX_CROSS_MODALITIES } from "@/lib/bivariate-prep";
 import { ApiError, CategoricalCategoricalResult, fetchCategoricalCategorical } from "@/lib/api";
@@ -36,14 +36,14 @@ export function CategoricalCategorical({
       crosstab.observed,
       crosstab.rowLabels,
       crosstab.colLabels,
-      `${dataset.fileName}|${xName}|${yName}`
+      analysisKey(dataset, xName, yName)
     )
       .then((r) => !cancelled && setResult(r))
       .catch((e) => !cancelled && setError(e instanceof ApiError ? e.message : "Erreur inattendue."));
     return () => {
       cancelled = true;
     };
-  }, [dataset.fileName, xName, yName, crosstab]);
+  }, [dataset, xName, yName, crosstab]);
 
   // Alimente le journal du rapport PDF.
   const addReportEntry = useSession((s) => s.addReportEntry);
@@ -52,6 +52,7 @@ export function CategoricalCategorical({
     addReportEntry({
       id: `cc:${xName}|${yName}`,
       kind: "bivariate-cc",
+      variables: [xName, yName],
       title: `${xName} × ${yName}`,
       subtitle: `Tableau ${crosstab.rowLabels.length} × ${crosstab.colLabels.length} — ${numberFr.format(crosstab.total)} observations`,
       interpretation: result.interpretation,

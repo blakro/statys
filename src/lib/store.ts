@@ -7,6 +7,7 @@
 
 import { create } from "zustand";
 import {
+  ColumnMeta,
   ColumnType,
   Dataset,
   DEFAULT_IMPORT_OPTIONS,
@@ -26,13 +27,37 @@ interface SessionState {
 
   /** Journal des analyses de la session (sections candidates du rapport PDF). */
   reportEntries: ReportEntry[];
+  /** Sections retirées parce que la lecture des données a changé depuis leur calcul. */
+  staleEntries: Pick<ReportEntry, "id" | "title">[];
 
   importFile: (file: File) => Promise<void>;
   updateOptions: (options: Partial<ImportOptions>) => Promise<void>;
   setColumnType: (columnIndex: number, type: ColumnType) => void;
+  /** Tranche la lecture des nombres ambigus d'une colonne (« 950.000 »). */
+  setColumnDecimal: (columnIndex: number, decimal: "," | ".") => void;
   addReportEntry: (entry: ReportEntry) => void;
   removeReportEntry: (id: string) => void;
   reset: () => void;
+}
+
+/** Retire du journal les sections calculées sur des valeurs qui ne sont plus celles de l'écran. */
+function dropEntries(
+  state: Pick<SessionState, "reportEntries" | "staleEntries">,
+  isStale: (entry: ReportEntry) => boolean
+): Pick<SessionState, "reportEntries" | "staleEntries"> {
+  const dropped = state.reportEntries.filter(isStale);
+  return {
+    reportEntries: state.reportEntries.filter((e) => !isStale(e)),
+    staleEntries: [...state.staleEntries, ...dropped.map(({ id, title }) => ({ id, title }))],
+  };
+}
+
+/** Reporte les types choisis à la main sur les colonnes relues sous le même nom. */
+function keepForcedTypes(previous: ColumnMeta[], next: ColumnMeta[]): ColumnMeta[] {
+  const forced = new Map(
+    previous.filter((c) => c.type !== c.detectedType).map((c) => [c.name, c.type])
+  );
+  return next.map((c) => ({ ...c, type: forced.get(c.name) ?? c.type }));
 }
 
 export const useSession = create<SessionState>((set, get) => ({
@@ -42,6 +67,7 @@ export const useSession = create<SessionState>((set, get) => ({
   importError: null,
   isParsing: false,
   reportEntries: [],
+  staleEntries: [],
 
   importFile: async (file: File) => {
     set({ isParsing: true, importError: null });
@@ -56,6 +82,7 @@ export const useSession = create<SessionState>((set, get) => ({
         importOptions: options,
         isParsing: false,
         reportEntries: [],
+        staleEntries: [],
       });
     } catch (e) {
       set({
@@ -76,11 +103,20 @@ export const useSession = create<SessionState>((set, get) => ({
     clearApiCache();
     try {
       const reparsed = await parseFile(dataset.fileName, fileBuffer, options);
-      set({ dataset: reparsed, importOptions: options, isParsing: false });
+      const sameSheet = reparsed.resolvedOptions.sheetName === dataset.resolvedOptions.sheetName;
+      const columns = sameSheet
+        ? keepForcedTypes(get().dataset?.columns ?? [], reparsed.columns)
+        : reparsed.columns;
+      set({
+        dataset: { ...reparsed, columns },
+        importOptions: options,
+        isParsing: false,
+        ...dropEntries(get(), () => true),
+      });
     } catch (e) {
+      // Le jeu de données affiché reste celui de la lecture précédente : ses options aussi.
       set({
         isParsing: false,
-        importOptions: options,
         importError:
           e instanceof ParseError ? e.message : "Erreur inattendue lors de la relecture du fichier.",
       });
@@ -96,17 +132,27 @@ export const useSession = create<SessionState>((set, get) => ({
     set({ dataset: { ...dataset, columns } });
   },
 
+  setColumnDecimal: (columnIndex: number, decimal: "," | ".") => {
+    const { dataset } = get();
+    if (!dataset) return;
+    const columns = dataset.columns.map((col, i): ColumnMeta =>
+      i === columnIndex ? { ...col, numberFormat: `auto${decimal}` } : col
+    );
+    const { name } = dataset.columns[columnIndex];
+    set({
+      dataset: { ...dataset, columns },
+      ...dropEntries(get(), (e) => e.variables.includes(name)),
+    });
+  },
+
   addReportEntry: (entry: ReportEntry) => {
-    const { reportEntries } = get();
+    const { reportEntries, staleEntries } = get();
     const index = reportEntries.findIndex((e) => e.id === entry.id);
-    if (index >= 0) {
-      // Re-visite d'une analyse : remplace la section, conserve sa position.
-      const next = reportEntries.slice();
-      next[index] = { ...entry, createdAt: reportEntries[index].createdAt };
-      set({ reportEntries: next });
-    } else {
-      set({ reportEntries: [...reportEntries, entry] });
-    }
+    const next = reportEntries.slice();
+    // Re-visite d'une analyse : remplace la section, conserve sa position.
+    if (index >= 0) next[index] = { ...entry, createdAt: reportEntries[index].createdAt };
+    else next.push(entry);
+    set({ reportEntries: next, staleEntries: staleEntries.filter((e) => e.id !== entry.id) });
   },
 
   removeReportEntry: (id: string) =>
@@ -121,6 +167,7 @@ export const useSession = create<SessionState>((set, get) => ({
       importError: null,
       isParsing: false,
       reportEntries: [],
+      staleEntries: [],
     });
   },
 }));

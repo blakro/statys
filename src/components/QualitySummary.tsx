@@ -1,6 +1,5 @@
 "use client";
 
-import { useMemo } from "react";
 import { computeQuality } from "@/lib/quality";
 import { useSession } from "@/lib/store";
 
@@ -19,8 +18,8 @@ function StatCard({ label, value, hint }: { label: string; value: string; hint?:
 /** Cartes de synthèse : dimensions, doublons, valeurs manquantes. */
 export function QualitySummary() {
   const dataset = useSession((s) => s.dataset);
-  const report = useMemo(() => (dataset ? computeQuality(dataset) : null), [dataset]);
-  if (!report) return null;
+  if (!dataset) return null;
+  const report = computeQuality(dataset);
 
   const missingPct =
     report.rowCount * report.columnCount > 0

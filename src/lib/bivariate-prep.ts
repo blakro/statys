@@ -6,35 +6,15 @@
  */
 
 import { Dataset, isMissing } from "./dataset";
-import { DecimalSeparator } from "./dataset";
-import { convertCell } from "./detect";
+import { categoricalLabel, convertCell, numericColumn } from "./detect";
 
 /** Nombre maximal de modalités croisables (au-delà, l'analyse perd son sens). */
 export const MAX_CROSS_MODALITIES = 30;
 
-function categoricalLabel(value: unknown): string {
-  if (value instanceof Date) return value.toISOString().slice(0, 10);
-  return String(value).trim();
-}
-
-/** Paires (x, y) numériques alignées ; null quand une des deux manque. */
-export function extractNumericPair(
-  dataset: Dataset,
-  xName: string,
-  yName: string,
-  decimal: DecimalSeparator
-): { x: (number | null)[]; y: (number | null)[] } {
-  const xi = dataset.columns.findIndex((c) => c.name === xName);
-  const yi = dataset.columns.findIndex((c) => c.name === yName);
-  const x: (number | null)[] = [];
-  const y: (number | null)[] = [];
-  for (const row of dataset.rows) {
-    const a = convertCell(row[xi] ?? null, "numeric", decimal);
-    const b = convertCell(row[yi] ?? null, "numeric", decimal);
-    x.push(typeof a === "number" && Number.isFinite(a) ? a : null);
-    y.push(typeof b === "number" && Number.isFinite(b) ? b : null);
-  }
-  return { x, y };
+/** Valeurs d'une variable quantitative, dans l'ordre des lignes (null = manquante). */
+export function numericValues(dataset: Dataset, name: string): (number | null)[] {
+  const i = dataset.columns.findIndex((c) => c.name === name);
+  return numericColumn(dataset.rows, i, dataset.columns[i].numberFormat);
 }
 
 /**
@@ -44,17 +24,18 @@ export function extractNumericPair(
 export function groupNumericByCategory(
   dataset: Dataset,
   categoricalName: string,
-  numericName: string,
-  decimal: DecimalSeparator
+  numericName: string
 ): { groups: Record<string, number[]>; excluded: number; tooManyGroups: boolean } {
   const ci = dataset.columns.findIndex((c) => c.name === categoricalName);
   const ni = dataset.columns.findIndex((c) => c.name === numericName);
-  const groups: Record<string, number[]> = {};
+  const { numberFormat } = dataset.columns[ni];
+  // Sans prototype : une modalité nommée « constructor » reste une clé ordinaire.
+  const groups: Record<string, number[]> = Object.create(null);
   let excluded = 0;
   for (const row of dataset.rows) {
     const rawCat = row[ci] ?? null;
-    const num = convertCell(row[ni] ?? null, "numeric", decimal);
-    if (isMissing(rawCat) || typeof num !== "number" || !Number.isFinite(num)) {
+    const num = convertCell(row[ni] ?? null, "numeric", numberFormat);
+    if (rawCat === null || isMissing(rawCat) || typeof num !== "number" || !Number.isFinite(num)) {
       excluded++;
       continue;
     }
@@ -95,7 +76,7 @@ export function buildCrosstab(dataset: Dataset, xName: string, yName: string): C
   for (const row of dataset.rows) {
     const a = row[xi] ?? null;
     const b = row[yi] ?? null;
-    if (isMissing(a) || isMissing(b)) {
+    if (a === null || b === null || isMissing(a) || isMissing(b)) {
       excluded++;
       continue;
     }

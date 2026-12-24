@@ -46,6 +46,8 @@ export interface ReportEntry {
   /** Identifiant stable (type + variables) : re-visiter une analyse la remplace. */
   id: string;
   kind: ReportKind;
+  /** Variables analysées : la section est retirée si la lecture de l'une d'elles change. */
+  variables: string[];
   title: string;
   subtitle: string;
   interpretation: string;

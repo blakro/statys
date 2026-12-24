@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Dataset } from "@/lib/dataset";
+import { analysisKey, Dataset } from "@/lib/dataset";
 import { useSession } from "@/lib/store";
-import { convertColumn } from "@/lib/detect";
+import { numericValues } from "@/lib/bivariate-prep";
 import { ApiError, CorrelationMatrixResult, fetchCorrelationMatrix } from "@/lib/api";
 import { PlotlyChart } from "@/components/PlotlyChart";
 import { ErrorNotice, LoadingNotice } from "./common";
@@ -16,7 +16,6 @@ const METHODS = [
 
 /** Matrice de corrélation pour ≥ 3 variables quantitatives (heatmap). */
 export function CorrelationMatrix({ dataset }: { dataset: Dataset }) {
-  const decimal = useSession((s) => s.importOptions.decimalSeparator);
   const numericColumns = dataset.columns.filter((c) => c.type === "numeric").map((c) => c.name);
   const [selected, setSelected] = useState<string[]>(numericColumns.slice(0, 6));
   const [method, setMethod] = useState<string>("pearson");
@@ -28,24 +27,16 @@ export function CorrelationMatrix({ dataset }: { dataset: Dataset }) {
     let cancelled = false;
     setResult(null);
     setError(null);
-    const columns: Record<string, (number | null)[]> = {};
-    for (const name of selected) {
-      const i = dataset.columns.findIndex((c) => c.name === name);
-      columns[name] = convertColumn(dataset.rows, i, "numeric", decimal).map((v) =>
-        typeof v === "number" && Number.isFinite(v) ? v : null
-      );
-    }
-    fetchCorrelationMatrix(
-      columns,
-      method,
-      `${dataset.fileName}|${selected.join(",")}|${decimal}`
-    )
+    const columns = Object.fromEntries(
+      selected.map((name) => [name, numericValues(dataset, name)])
+    );
+    fetchCorrelationMatrix(columns, method, analysisKey(dataset, ...selected))
       .then((r) => !cancelled && setResult(r))
       .catch((e) => !cancelled && setError(e instanceof ApiError ? e.message : "Erreur inattendue."));
     return () => {
       cancelled = true;
     };
-  }, [dataset, selected, method, decimal]);
+  }, [dataset, selected, method]);
 
   const annotations = useMemo(() => {
     if (!result) return [];
@@ -70,6 +61,7 @@ export function CorrelationMatrix({ dataset }: { dataset: Dataset }) {
     addReportEntry({
       id: `cm:${result.method}`,
       kind: "correlation-matrix",
+      variables: result.variables,
       title: `Matrice de corrélation (${methodLabel})`,
       subtitle: `${result.variables.length} variables — paires complètes deux à deux`,
       interpretation: "",

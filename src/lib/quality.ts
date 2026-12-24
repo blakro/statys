@@ -1,9 +1,10 @@
 /**
- * Résumé de qualité des données : valeurs manquantes, doublons, cardinalité.
- * Calculé côté navigateur — les données ne quittent pas la session.
+ * Résumé de qualité des données : valeurs manquantes, illisibles, doublons,
+ * cardinalité. Calculé côté navigateur — les données ne quittent pas la session.
  */
 
-import { Dataset, isMissing } from "./dataset";
+import { Dataset, isMissing, RawCell } from "./dataset";
+import { convertCell } from "./detect";
 
 export interface ColumnQuality {
   name: string;
@@ -23,7 +24,43 @@ export interface QualityReport {
 const MISSING_PLACEHOLDER = "\u0000<manquant>\u0000";
 const FIELD_SEPARATOR = "\u0001";
 
+/** Le résumé ne dépend que des lignes : inutile de le refaire à chaque changement de type. */
+const reports = new WeakMap<RawCell[][], QualityReport>();
+
 export function computeQuality(dataset: Dataset): QualityReport {
+  const cached = reports.get(dataset.rows);
+  if (cached) return cached;
+  const report = buildQualityReport(dataset);
+  reports.set(dataset.rows, report);
+  return report;
+}
+
+const unreadableCounts = new WeakMap<RawCell[][], Map<string, number>>();
+
+/**
+ * Nombre de cellules remplies que le type de la colonne ne permet pas de lire
+ * (« en cours » dans un montant) : elles sont exclues des calculs.
+ */
+export function countUnreadable(dataset: Dataset, columnIndex: number): number {
+  const { type, numberFormat } = dataset.columns[columnIndex];
+  if (type !== "numeric" && type !== "date") return 0;
+
+  const counts = unreadableCounts.get(dataset.rows) ?? new Map<string, number>();
+  unreadableCounts.set(dataset.rows, counts);
+  const key = `${columnIndex}|${type}|${numberFormat}`;
+  let count = counts.get(key);
+  if (count === undefined) {
+    count = 0;
+    for (const row of dataset.rows) {
+      const v = row[columnIndex] ?? null;
+      if (!isMissing(v) && convertCell(v, type, numberFormat) === null) count++;
+    }
+    counts.set(key, count);
+  }
+  return count;
+}
+
+function buildQualityReport(dataset: Dataset): QualityReport {
   const { rows, columns } = dataset;
   const n = rows.length;
 

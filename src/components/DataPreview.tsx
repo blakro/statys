@@ -11,7 +11,7 @@ const dateFr = new Intl.DateTimeFormat("fr-FR");
 
 /** Aperçu paginé du jeu de données — seules les lignes affichées sont rendues. */
 export function DataPreview() {
-  const { dataset, importOptions } = useSession();
+  const dataset = useSession((s) => s.dataset);
   const [page, setPage] = useState(0);
 
   const pageCount = dataset ? Math.max(1, Math.ceil(dataset.rows.length / PAGE_SIZE)) : 1;
@@ -24,14 +24,14 @@ export function DataPreview() {
       dataset.columns.map((col, c) => {
         const raw = row[c] ?? null;
         if (isMissing(raw)) return null;
-        const v = convertCell(raw, col.type, importOptions.decimalSeparator);
+        const v = convertCell(raw, col.type, col.numberFormat);
         if (v === null) return { invalid: true, display: String(raw) };
         if (typeof v === "number") return { invalid: false, display: numberFr.format(v) };
         if (v instanceof Date) return { invalid: false, display: dateFr.format(v) };
         return { invalid: false, display: v };
       })
     );
-  }, [dataset, currentPage, importOptions.decimalSeparator]);
+  }, [dataset, currentPage]);
 
   if (!dataset) return null;
 

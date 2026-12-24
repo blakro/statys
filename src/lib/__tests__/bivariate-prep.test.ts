@@ -1,33 +1,29 @@
 import { describe, expect, it } from "vitest";
 import { Dataset } from "../dataset";
-import { buildCrosstab, extractNumericPair, groupNumericByCategory } from "../bivariate-prep";
+import { buildCrosstab, groupNumericByCategory, numericValues } from "../bivariate-prep";
+import { makeDataset } from "./make-dataset";
 
-function makeDataset(columnNames: string[], rows: Dataset["rows"]): Dataset {
-  return {
-    fileName: "test.csv",
-    sourceFormat: "csv",
-    columns: columnNames.map((name) => ({ name, detectedType: "text", type: "text" })),
-    rows,
-    resolvedOptions: {
-      delimiter: ";",
-      encoding: "utf-8",
-      decimalSeparator: ",",
-      sheetName: null,
-      sheetNames: [],
-    },
-  };
-}
-
-describe("extractNumericPair", () => {
-  it("convertit les nombres français et aligne les manquants", () => {
+describe("numericValues", () => {
+  it("convertit les nombres français et garde l'alignement des lignes", () => {
     const ds = makeDataset(["a", "b"], [
       ["1,5", "2,5"],
       ["", "3"],
       ["2,0", "abc"],
     ]);
-    const { x, y } = extractNumericPair(ds, "a", "b", ",");
-    expect(x).toEqual([1.5, null, 2]);
-    expect(y).toEqual([2.5, 3, null]);
+    expect(numericValues(ds, "a")).toEqual([1.5, null, 2]);
+    expect(numericValues(ds, "b")).toEqual([2.5, 3, null]);
+  });
+
+  it("applique à chaque colonne sa propre règle de lecture", () => {
+    const ds = makeDataset(
+      [
+        { name: "montant", numberFormat: "auto," },
+        { name: "taux", numberFormat: "auto." },
+      ],
+      [["950.000", "7.125"]]
+    );
+    expect(numericValues(ds, "montant")).toEqual([950000]);
+    expect(numericValues(ds, "taux")).toEqual([7.125]);
   });
 });
 
@@ -40,9 +36,22 @@ describe("groupNumericByCategory", () => {
       ["", "4"],
       ["B", ""],
     ]);
-    const { groups, excluded } = groupNumericByCategory(ds, "grp", "val", ",");
-    expect(groups).toEqual({ A: [1, 2], B: [3] });
+    const { groups, excluded } = groupNumericByCategory(ds, "grp", "val");
+    expect({ ...groups }).toEqual({ A: [1, 2], B: [3] });
     expect(excluded).toBe(2);
+  });
+
+  it("accepte une modalité qui porte le nom d'une propriété JavaScript", () => {
+    const ds = makeDataset(["grp", "val"], [
+      ["constructor", "1"],
+      ["__proto__", "2"],
+      ["constructor", "3"],
+    ]);
+    const { groups } = groupNumericByCategory(ds, "grp", "val");
+    expect(Object.entries(groups)).toEqual([
+      ["constructor", [1, 3]],
+      ["__proto__", [2]],
+    ]);
   });
 });
 

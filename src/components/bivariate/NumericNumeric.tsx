@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Dataset } from "@/lib/dataset";
+import { analysisKey, Dataset } from "@/lib/dataset";
 import { useSession } from "@/lib/store";
-import { extractNumericPair } from "@/lib/bivariate-prep";
+import { numericValues } from "@/lib/bivariate-prep";
 import { ApiError, fetchNumericNumeric, NumericNumericResult } from "@/lib/api";
 import { downsample } from "@/lib/report";
 import { PlotlyChart } from "@/components/PlotlyChart";
@@ -27,11 +27,8 @@ export function NumericNumeric({
   xName: string;
   yName: string;
 }) {
-  const decimal = useSession((s) => s.importOptions.decimalSeparator);
-  const { x, y } = useMemo(
-    () => extractNumericPair(dataset, xName, yName, decimal),
-    [dataset, xName, yName, decimal]
-  );
+  const x = useMemo(() => numericValues(dataset, xName), [dataset, xName]);
+  const y = useMemo(() => numericValues(dataset, yName), [dataset, yName]);
 
   const [result, setResult] = useState<NumericNumericResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -40,13 +37,13 @@ export function NumericNumeric({
     let cancelled = false;
     setResult(null);
     setError(null);
-    fetchNumericNumeric(x, y, `${dataset.fileName}|${xName}|${yName}|${decimal}`)
+    fetchNumericNumeric(x, y, analysisKey(dataset, xName, yName))
       .then((r) => !cancelled && setResult(r))
       .catch((e) => !cancelled && setError(e instanceof ApiError ? e.message : "Erreur inattendue."));
     return () => {
       cancelled = true;
     };
-  }, [dataset.fileName, xName, yName, x, y, decimal]);
+  }, [dataset, xName, yName, x, y]);
 
   const points = useMemo(() => {
     const px: number[] = [];
@@ -71,6 +68,7 @@ export function NumericNumeric({
     addReportEntry({
       id: `nn:${xName}|${yName}`,
       kind: "bivariate-nn",
+      variables: [xName, yName],
       title: `Corrélation — ${xName} × ${yName}`,
       subtitle: `${numberFr.format(result.n)} paires complètes`,
       interpretation: result.interpretation,

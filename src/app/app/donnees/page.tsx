@@ -5,6 +5,8 @@ import { useSession } from "@/lib/store";
 import { FileDropzone } from "@/components/FileDropzone";
 import { DemoDatasetButton } from "@/components/DemoDatasetButton";
 import { ImportOptionsBar } from "@/components/ImportOptionsBar";
+import { ImportNotices } from "@/components/ImportNotices";
+import { StaleSectionsNotice } from "@/components/StaleSectionsNotice";
 import { QualitySummary } from "@/components/QualitySummary";
 import { ColumnSchemaTable } from "@/components/ColumnSchemaTable";
 import { DataPreview } from "@/components/DataPreview";
@@ -58,6 +60,8 @@ export default function DonneesPage() {
       {dataset && !isParsing && (
         <>
           <ImportOptionsBar />
+          <ImportNotices />
+          <StaleSectionsNotice />
           <QualitySummary />
           <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
             <ColumnSchemaTable />

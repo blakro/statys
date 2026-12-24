@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo } from "react";
 import { Dataset, isMissing } from "@/lib/dataset";
+import { categoricalLabel } from "@/lib/detect";
 import { useSession } from "@/lib/store";
 import { PlotlyChart } from "@/components/PlotlyChart";
 
@@ -37,10 +38,10 @@ export function CategoricalUnivariate({
     let missing = 0;
     for (const row of dataset.rows) {
       const v = row[colIndex] ?? null;
-      if (isMissing(v)) {
+      if (v === null || isMissing(v)) {
         missing++;
       } else {
-        const label = v instanceof Date ? v.toISOString().slice(0, 10) : String(v).trim();
+        const label = categoricalLabel(v);
         counts.set(label, (counts.get(label) ?? 0) + 1);
       }
     }
@@ -102,6 +103,7 @@ export function CategoricalUnivariate({
     addReportEntry({
       id: `uni-cat:${columnName}`,
       kind: "univariate-categorical",
+      variables: [columnName],
       title: `Analyse univariée — ${columnName}`,
       subtitle: `Variable qualitative — ${numberFr.format(kCount)} modalités`,
       interpretation:

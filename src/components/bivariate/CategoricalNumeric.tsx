@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Dataset } from "@/lib/dataset";
+import { analysisKey, Dataset } from "@/lib/dataset";
 import { useSession } from "@/lib/store";
 import { groupNumericByCategory, MAX_CROSS_MODALITIES } from "@/lib/bivariate-prep";
 import { ApiError, CategoricalNumericResult, fetchCategoricalNumeric } from "@/lib/api";
@@ -36,11 +36,10 @@ export function CategoricalNumeric({
   categoricalName: string;
   numericName: string;
 }) {
-  const decimal = useSession((s) => s.importOptions.decimalSeparator);
   const [includeKs, setIncludeKs] = useState(false);
   const prep = useMemo(
-    () => groupNumericByCategory(dataset, categoricalName, numericName, decimal),
-    [dataset, categoricalName, numericName, decimal]
+    () => groupNumericByCategory(dataset, categoricalName, numericName),
+    [dataset, categoricalName, numericName]
   );
 
   const [result, setResult] = useState<CategoricalNumericResult | null>(null);
@@ -54,14 +53,14 @@ export function CategoricalNumeric({
     fetchCategoricalNumeric(
       prep.groups,
       includeKs,
-      `${dataset.fileName}|${categoricalName}|${numericName}|${decimal}`
+      analysisKey(dataset, categoricalName, numericName)
     )
       .then((r) => !cancelled && setResult(r))
       .catch((e) => !cancelled && setError(e instanceof ApiError ? e.message : "Erreur inattendue."));
     return () => {
       cancelled = true;
     };
-  }, [dataset.fileName, categoricalName, numericName, prep, includeKs, decimal]);
+  }, [dataset, categoricalName, numericName, prep, includeKs]);
 
   // Alimente le journal du rapport PDF.
   const addReportEntry = useSession((s) => s.addReportEntry);
@@ -70,6 +69,7 @@ export function CategoricalNumeric({
     addReportEntry({
       id: `cn:${categoricalName}|${numericName}`,
       kind: "bivariate-cn",
+      variables: [categoricalName, numericName],
       title: `${numericName} selon ${categoricalName}`,
       subtitle: `Comparaison de ${result.decision.n_groups} groupes — chemin : ${result.decision.path.join(" → ")}`,
       interpretation: result.interpretation,

@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Dataset } from "@/lib/dataset";
-import { convertColumn } from "@/lib/detect";
+import { analysisKey, Dataset } from "@/lib/dataset";
+import { numericValues } from "@/lib/bivariate-prep";
 import { useSession } from "@/lib/store";
 import {
   ApiError,
@@ -46,15 +46,8 @@ function StatsRow({ label, value }: { label: string; value: string }) {
 
 /** Analyse univariée d'une variable quantitative. */
 export function NumericUnivariate({ dataset, columnName }: { dataset: Dataset; columnName: string }) {
-  const importOptions = useSession((s) => s.importOptions);
-  const colIndex = dataset.columns.findIndex((c) => c.name === columnName);
-
-  const values = useMemo(() => {
-    const converted = convertColumn(dataset.rows, colIndex, "numeric", importOptions.decimalSeparator);
-    return converted.map((v) => (typeof v === "number" && Number.isFinite(v) ? v : null));
-  }, [dataset, colIndex, importOptions.decimalSeparator]);
-
-  const numericValues = useMemo(() => values.filter((v): v is number => v !== null), [values]);
+  const values = useMemo(() => numericValues(dataset, columnName), [dataset, columnName]);
+  const present = useMemo(() => values.filter((v): v is number => v !== null), [values]);
 
   const [result, setResult] = useState<UnivariateNumericResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -65,14 +58,13 @@ export function NumericUnivariate({ dataset, columnName }: { dataset: Dataset; c
     let cancelled = false;
     setResult(null);
     setError(null);
-    const cacheKey = `${dataset.fileName}|${columnName}|${importOptions.decimalSeparator}|${values.length}`;
-    fetchUnivariateNumeric(values, cacheKey)
+    fetchUnivariateNumeric(values, analysisKey(dataset, columnName))
       .then((r) => !cancelled && setResult(r))
       .catch((e) => !cancelled && setError(e instanceof ApiError ? e.message : "Erreur inattendue."));
     return () => {
       cancelled = true;
     };
-  }, [dataset.fileName, columnName, values, importOptions.decimalSeparator]);
+  }, [dataset, columnName, values]);
 
   // Alimente le journal du rapport PDF (remplacé si la variable est re-analysée).
   const addReportEntry = useSession((s) => s.addReportEntry);
@@ -82,7 +74,7 @@ export function NumericUnivariate({ dataset, columnName }: { dataset: Dataset; c
     const figures: ReportFigure[] = [
       {
         title: "Histogramme",
-        data: [{ type: "histogram", x: numericValues, nbinsx: 30, marker: { color: "#315493" } }],
+        data: [{ type: "histogram", x: present, nbinsx: 30, marker: { color: "#315493" } }],
         layout: {
           xaxis: { title: { text: columnName } },
           yaxis: { title: { text: "Effectif" } },
@@ -94,7 +86,7 @@ export function NumericUnivariate({ dataset, columnName }: { dataset: Dataset; c
         data: [
           {
             type: "box",
-            x: downsample(numericValues, 20000),
+            x: downsample(present, 20000),
             name: columnName,
             boxpoints: "outliers",
             boxmean: true,
@@ -139,6 +131,7 @@ export function NumericUnivariate({ dataset, columnName }: { dataset: Dataset; c
     addReportEntry({
       id: `uni-num:${columnName}`,
       kind: "univariate-numeric",
+      variables: [columnName],
       title: `Analyse univariée — ${columnName}`,
       subtitle: `Variable quantitative — ${numberFr.format(stats.n)} valeurs analysées${
         result.excluded > 0 ? `, ${numberFr.format(result.excluded)} exclues` : ""
@@ -189,7 +182,7 @@ export function NumericUnivariate({ dataset, columnName }: { dataset: Dataset; c
       ],
       createdAt: Date.now(),
     });
-  }, [result, columnName, numericValues, addReportEntry]);
+  }, [result, columnName, present, addReportEntry]);
 
   const jitterAmplitude = useMemo(() => {
     if (!jitter || result === null) return 0;
@@ -198,9 +191,9 @@ export function NumericUnivariate({ dataset, columnName }: { dataset: Dataset; c
   }, [jitter, result]);
 
   const indexScatterY = useMemo(() => {
-    if (jitterAmplitude === 0) return numericValues;
-    return numericValues.map((v) => v + (Math.random() - 0.5) * 2 * jitterAmplitude);
-  }, [numericValues, jitterAmplitude]);
+    if (jitterAmplitude === 0) return present;
+    return present.map((v) => v + (Math.random() - 0.5) * 2 * jitterAmplitude);
+  }, [present, jitterAmplitude]);
 
   if (error) {
     return (
@@ -277,7 +270,7 @@ export function NumericUnivariate({ dataset, columnName }: { dataset: Dataset; c
             <div className="min-h-0 flex-1">
               <PlotlyChart
                 ariaLabel={`Histogramme de ${columnName}`}
-                data={[{ type: "histogram", x: numericValues, nbinsx: bins, marker: { line: { width: 1, color: "#fff" } } }]}
+                data={[{ type: "histogram", x: present, nbinsx: bins, marker: { line: { width: 1, color: "#fff" } } }]}
                 layout={{ xaxis: { title: { text: columnName } }, yaxis: { title: { text: "Effectif" } }, bargap: 0.02 }}
               />
             </div>
@@ -290,7 +283,7 @@ export function NumericUnivariate({ dataset, columnName }: { dataset: Dataset; c
             data={[
               {
                 type: "box",
-                x: numericValues,
+                x: present,
                 name: columnName,
                 boxpoints: "outliers",
                 boxmean: true,

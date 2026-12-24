@@ -1,8 +1,7 @@
 "use client";
 
-import { useMemo } from "react";
 import { COLUMN_TYPE_LABELS, ColumnType } from "@/lib/dataset";
-import { computeQuality } from "@/lib/quality";
+import { computeQuality, countUnreadable } from "@/lib/quality";
 import { useSession } from "@/lib/store";
 
 const TYPE_BADGE_STYLES: Record<ColumnType, string> = {
@@ -20,8 +19,8 @@ const numberFr = new Intl.NumberFormat("fr-FR");
  */
 export function ColumnSchemaTable() {
   const { dataset, setColumnType } = useSession();
-  const report = useMemo(() => (dataset ? computeQuality(dataset) : null), [dataset]);
-  if (!dataset || !report) return null;
+  if (!dataset) return null;
+  const report = computeQuality(dataset);
 
   return (
     <section className="card overflow-hidden" aria-label="Schéma des colonnes">
@@ -44,6 +43,7 @@ export function ColumnSchemaTable() {
           <tbody className="divide-y divide-slate-100">
             {dataset.columns.map((col, i) => {
               const q = report.columns[i];
+              const unreadable = countUnreadable(dataset, i);
               const overridden = col.type !== col.detectedType;
               return (
                 <tr key={col.name} className="hover:bg-slate-50">
@@ -75,15 +75,25 @@ export function ColumnSchemaTable() {
                     </div>
                   </td>
                   <td className="px-4 py-2 text-right tabular-nums text-slate-600">
-                    {q.missing > 0 ? (
+                    {q.missing > 0 && (
                       <span className={q.missingPct > 20 ? "font-medium text-red-600" : ""}>
                         {numberFr.format(q.missing)}{" "}
                         <span className="text-xs text-slate-500">
                           ({q.missingPct.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %)
                         </span>
                       </span>
-                    ) : (
+                    )}
+                    {q.missing === 0 && unreadable === 0 && (
                       <span className="text-slate-300">—</span>
+                    )}
+                    {unreadable > 0 && (
+                      <div
+                        className="text-xs text-red-600"
+                        title="Valeurs qui ne correspondent pas au type de la colonne : elles sont exclues des calculs."
+                      >
+                        {q.missing > 0 && "+ "}
+                        {numberFr.format(unreadable)} illisible{unreadable > 1 ? "s" : ""}
+                      </div>
                     )}
                   </td>
                   <td className="px-4 py-2 text-right tabular-nums text-slate-600">
