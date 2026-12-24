@@ -9,7 +9,7 @@ import {
   formatCoefficient,
   formatCount,
   formatNumber,
-  formatP,
+  formatPEquals,
   formatStatistic,
   plural,
 } from "@/lib/format";
@@ -113,10 +113,12 @@ export function CrosstabAnalysis({
           columns: ["Élément", "Valeur"],
           rows: [
             ["Test", test.name + (test.reason ? ` (${test.reason})` : "")],
-            ["Statistique", formatStatistic(test.statistic_label, test)],
-            ["p-value", formatP(test.pvalue)],
+            [
+              "Résultat",
+              `${formatStatistic(test.statistic_label, test)}, ${formatPEquals(test.pvalue)}`,
+            ],
             ["V de Cramér", `${formatCoefficient(result.cramer_v)} (effet ${result.cramer_v_magnitude})`],
-            ["Effectif attendu minimal", formatNumber(result.min_expected)],
+            ["Effectif attendu min.", formatNumber(result.min_expected)],
           ],
         },
         {
@@ -124,12 +126,19 @@ export function CrosstabAnalysis({
           columns: [corner, ...colLabels],
           rows: rowLabels.map((label, i) => [label, ...observed[i].map(formatCount)]),
         },
-        {
-          title:
-            "Résidus standardisés ajustés (au-delà de ± 2, la combinaison porte l'association)",
-          columns: [corner, ...colLabels],
-          rows: rowLabels.map((label, i) => [label, ...result.residuals[i].map(formatNumber)]),
-        },
+        // Sans association significative, un résidu élevé ne serait qu'un effet du hasard.
+        ...(test.significant
+          ? [
+              {
+                title: "Résidus standardisés ajustés (au-delà de ± 2 : écart notable)",
+                columns: [corner, ...colLabels],
+                rows: rowLabels.map((label, i) => [
+                  label,
+                  ...result.residuals[i].map(formatNumber),
+                ]),
+              },
+            ]
+          : []),
       ],
     };
   }, [result, xName, yName, variables, crosstab, rowLabels, colLabels, observed, total, mode]);
@@ -220,8 +229,9 @@ export function CrosstabAnalysis({
         </div>
         {view === "residuals" && (
           <p className="border-b border-slate-100 px-4 py-2 text-xs text-slate-500">
-            En couleur, les combinaisons qui portent l&apos;association : au-dessus de + 2, plus
-            fréquentes qu&apos;attendu ; en dessous de − 2, moins fréquentes.
+            {test.significant
+              ? "En couleur, les combinaisons qui portent l'association : au-dessus de + 2, plus fréquentes qu'attendu ; en dessous de − 2, moins fréquentes."
+              : "Aucune association significative : même au-delà de ± 2, ces écarts peuvent venir du hasard."}
           </p>
         )}
         <div className="max-h-96 overflow-auto">
@@ -254,7 +264,7 @@ export function CrosstabAnalysis({
                     {label}
                   </th>
                   {cells[i].map((v, j) => {
-                    const strong = view === "residuals" && Math.abs(v) > 2;
+                    const strong = view === "residuals" && test.significant && Math.abs(v) > 2;
                     const color = v > 0 ? "bg-navy-50 text-navy-800" : "bg-amber-50 text-amber-800";
                     return (
                       <td

@@ -218,6 +218,7 @@ export interface CategoricalNumericResult {
 export interface CategoricalCategoricalResult {
   test: TestOutcome & {
     statistic_label: string;
+    significant: boolean;
     /** Pourquoi ce test a remplacé le Khi-deux habituel. */
     reason: string | null;
   };
@@ -346,6 +347,8 @@ export interface ReportPayload {
     column_count: number;
     import_options: string;
     exec_note: string;
+    /** Jour de l'export chez l'utilisateur (aaaa-mm-jj) : le serveur, à l'heure UTC, daterait de la veille. */
+    generated_on: string;
     /** Lieu d'établissement (ex. Niamey), pour le bloc signature. */
     location: string;
     /** Identité de l'exportateur (journal d'audit — jamais les données). */
@@ -362,9 +365,9 @@ export interface ReportPayload {
   }[];
 }
 
-/** Génère le rapport PDF (pas de cache : chaque export est un événement). */
-export async function fetchReportPdf(payload: ReportPayload): Promise<Blob> {
-  const res = await post("/api/py/report/pdf", JSON.stringify(payload), "application/json");
+/** Assemble le rapport PDF à partir d'un `ReportPayload` sérialisé (sans cache : chaque export compte). */
+export async function fetchReportPdf(body: Blob): Promise<Blob> {
+  const res = await post("/api/py/report/pdf", body, "application/json");
   return res.blob();
 }
 

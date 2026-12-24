@@ -36,6 +36,8 @@ MAX_SECTIONS = 40
 MAX_IMAGES_PER_SECTION = 4
 MAX_IMAGE_BYTES = 2_000_000
 MAX_TABLE_ROWS = 100
+#: Jusqu'à cette taille, un tableau change de page en entier plutôt que d'être coupé.
+MAX_UNSPLIT_ROWS = 20
 
 DATA_URI_RE = re.compile(r"^data:image/(png|jpeg);base64,([A-Za-z0-9+/=\s]+)$")
 
@@ -217,13 +219,14 @@ TEMPLATE = """<!DOCTYPE html>
   /* ---- Sections d'analyse ---- */
   .interpretation { background: #f0f4fa; border-left: 3pt solid {{ branding.accent_color }}; padding: 3mm 4mm; margin: 4mm 0; page-break-inside: avoid; }
   .interpretation .label { font-size: 7.5pt; text-transform: uppercase; letter-spacing: 0.1em; color: #416cae; margin-bottom: 1mm; }
-  figure { margin: 4mm 0; page-break-inside: avoid; text-align: center; }
+  figure { margin: 3mm 0; page-break-inside: avoid; text-align: center; }
   figure img { max-width: 100%; max-height: 95mm; }
   figcaption { font-size: 8pt; color: #64748b; margin-top: 1mm; }
 
-  table { width: 100%; border-collapse: collapse; margin: 3mm 0 5mm 0; font-size: 8.5pt; page-break-inside: auto; }
-  th { background: #f1f5f9; color: #334155; text-align: left; font-weight: 600; padding: 1.8mm 2.5mm; border-bottom: 1pt solid #cbd5e1; }
-  td { padding: 1.6mm 2.5mm; border-bottom: 0.5pt solid #e2e8f0; }
+  .unsplit { page-break-inside: avoid; }
+  table { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm 0; font-size: 8.5pt; line-height: 1.35; page-break-inside: auto; }
+  th { background: #f1f5f9; color: #334155; text-align: left; font-weight: 600; padding: 1.3mm 2.5mm; border-bottom: 1pt solid #cbd5e1; }
+  td { padding: 1.05mm 2.5mm; border-bottom: 0.5pt solid #e2e8f0; }
   td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   tr { page-break-inside: avoid; }
 
@@ -298,6 +301,7 @@ TEMPLATE = """<!DOCTYPE html>
   </figure>
   {% endfor %}
   {% for t in s.tables %}
+  <div{% if t.rows|length <= max_unsplit_rows %} class="unsplit"{% endif %}>
   {% if t.title %}<h3>{{ t.title }}</h3>{% endif %}
   <table>
     <thead>
@@ -309,6 +313,7 @@ TEMPLATE = """<!DOCTYPE html>
       {% endfor %}
     </tbody>
   </table>
+  </div>
   {% endfor %}
 </div>
 {% endfor %}
@@ -401,8 +406,8 @@ def build_report_html(payload: dict) -> str:
 
     import scipy
 
-    now = datetime.date.today()
-    generated_date = f"{now.day} {MONTHS_FR[now.month - 1]} {now.year}"
+    day = (payload.get("context") or {}).get("generated_on") or datetime.date.today()
+    generated_date = f"{day.day}{'er' if day.day == 1 else ''} {MONTHS_FR[day.month - 1]} {day.year}"
 
     branding = payload.get("branding") or {}
     # Devise : défaut FCFA (contexte UEMOA). « none » = choix explicite d'aucune
@@ -437,6 +442,7 @@ def build_report_html(payload: dict) -> str:
         sections=sections,
         methodology=methodology,
         generated_date=generated_date,
+        max_unsplit_rows=MAX_UNSPLIT_ROWS,
         versions={"python": platform.python_version(), "scipy": scipy.__version__},
     )
 

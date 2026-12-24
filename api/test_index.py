@@ -7,7 +7,9 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
+from _report import MAX_SECTIONS
 from index import MAX_PERIODS, MAX_ROWS, app
+from test_report import sample_payload
 
 client = TestClient(app)
 UNIVARIATE = "/api/py/univariate/numeric"
@@ -15,7 +17,11 @@ UNIVARIATE = "/api/py/univariate/numeric"
 
 @pytest.mark.parametrize(
     ("limit", "module", "name"),
-    [(MAX_ROWS, "parse", "MAX_ROWS"), (MAX_PERIODS, "time-series", "MAX_PERIODS")],
+    [
+        (MAX_ROWS, "parse", "MAX_ROWS"),
+        (MAX_PERIODS, "time-series", "MAX_PERIODS"),
+        (MAX_SECTIONS, "report-export", "MAX_SECTIONS"),
+    ],
 )
 def test_memes_plafonds_que_le_navigateur(limit, module, name):
     """Un plafond plus bas ici refuserait des données que l'écran a acceptées."""
@@ -106,3 +112,11 @@ def test_refus_en_francais(path, payload):
     res = client.post(f"/api/py/{path}", json=payload)
     assert res.status_code == 422
     assert re.fullmatch(r"(Aucune|Il|La|Le|Une?|L'une|Moins|Méthode|Choisissez|Toutes|Trop|Chaque) .+\.", res.json()["detail"])
+
+
+def test_rapport_date_du_jour_de_l_utilisateur():
+    payload = sample_payload()
+    payload["context"]["generated_on"] = "2027-01-01"
+    res = client.post("/api/py/report/pdf", json=payload)
+    assert res.content.startswith(b"%PDF-")
+    assert "rapport-statys-2027-01-01.pdf" in res.headers["content-disposition"]

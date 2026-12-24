@@ -18,6 +18,8 @@ export interface Figure {
   layout: Partial<Layout>;
   /** Hauteur imposée par le contenu, en pixels ; à défaut, celle de l'emplacement. */
   height?: number;
+  /** Hauteur dans le rapport quand le contenu en demande peu, en pixels pour 900 de large. */
+  printHeight?: number;
 }
 
 type PlotlyModule = typeof import("plotly.js");
@@ -115,7 +117,7 @@ export function completeLayout(layout: Partial<Layout>): Partial<Layout> {
 }
 
 const EXPORT_WIDTH = 900;
-const EXPORT_HEIGHT = 430;
+const EXPORT_HEIGHT = 360;
 /** Au-delà, les points d'un nuage se recouvrent à la taille d'impression. */
 const MAX_EXPORT_POINTS = 5000;
 
@@ -137,7 +139,8 @@ function printableTrace(trace: Trace): Trace {
 /** Convertit un graphique en PNG (data URI) pour le rapport, sans l'afficher. */
 export async function figureToPng(figure: Figure, scale: number): Promise<string> {
   const Plotly = await loadPlotly();
-  const size = { width: EXPORT_WIDTH, height: figure.height ?? EXPORT_HEIGHT };
+  const height = figure.printHeight ?? figure.height ?? EXPORT_HEIGHT;
+  const size = { width: EXPORT_WIDTH, height };
   const layout = {
     ...completeLayout(figure.layout),
     ...size,

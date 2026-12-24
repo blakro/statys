@@ -538,7 +538,8 @@ def categorical_categorical(observed: list[list[int]], row_labels: list[str], co
             f"effectif attendu minimal de {decimal(min_expected, 2)}, inférieur à 5 : la p-value est estimée sur "
             f"{decimal(SIMULATIONS, 0)} tableaux simulés de mêmes totaux"
         )
-    test |= {"statistic_label": label, "reason": reason}
+    significant = test["pvalue"] <= ALPHA
+    test |= {"statistic_label": label, "reason": reason, "significant": significant}
     effect = _effect("V de Cramér", math.sqrt(chi2 / (n * (min(r, c) - 1))))
 
     # Résidus standardisés ajustés (Haberman) : ~N(0,1) sous indépendance,
@@ -547,7 +548,6 @@ def categorical_categorical(observed: list[list[int]], row_labels: list[str], co
     col_p = table.sum(axis=0, keepdims=True) / n
     residuals = (table - expected) / np.sqrt(expected * (1 - row_p) * (1 - col_p))
 
-    significant = test["pvalue"] <= ALPHA
     interpretation = (
         f"{'Association significative' if significant else 'Aucune association significative'} "
         f"entre les deux variables ({test['name']}, {p_equals(test['pvalue'])}). "

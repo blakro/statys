@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { COLUMN_TYPE_LABELS, ColumnMeta, ColumnType, Dataset } from "@/lib/dataset";
 import { useSession } from "@/lib/store";
 import { SegmentedControl } from "@/components/AnalysisParts";
+import { NoDataset } from "@/components/NoDataset";
 import { TimeSeries } from "@/components/TimeSeries";
 import { NumericNumeric } from "@/components/bivariate/NumericNumeric";
 import { CategoricalNumeric } from "@/components/bivariate/CategoricalNumeric";
@@ -83,15 +83,9 @@ export default function BivarieePage() {
 
   if (!dataset) {
     return (
-      <div className="card mx-auto max-w-2xl px-8 py-16 text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-navy-950">Analyse bivariée</h1>
-        <p className="mx-auto mt-2 max-w-md text-sm text-slate-500">
-          Importez d&apos;abord un jeu de données pour croiser deux variables.
-        </p>
-        <Link href="/app/donnees" className="btn-primary mt-8">
-          Importer un fichier
-        </Link>
-      </div>
+      <NoDataset title="Analyse bivariée">
+        Importez d&apos;abord un jeu de données pour croiser deux variables.
+      </NoDataset>
     );
   }
 

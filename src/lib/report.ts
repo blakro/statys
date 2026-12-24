@@ -73,5 +73,9 @@ export interface ReportEntry {
   interpretation: string;
   figures: Figure[];
   tables: ReportTableSpec[];
-  createdAt: number;
+  /** Faux quand l'utilisateur a décoché la section. */
+  included: boolean;
 }
+
+/** Section telle que la décrit un écran d'analyse. */
+export type ReportSection = Omit<ReportEntry, "included">;

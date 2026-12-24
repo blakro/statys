@@ -297,7 +297,7 @@ class TestContingence:
         # Exemple classique : tableau 2×2 équilibré, association nette.
         res = categorical_categorical([[30, 10], [10, 30]], ["H", "F"], ["Oui", "Non"])
         assert res["test"]["name"].startswith("Khi-deux")
-        assert res["test"]["pvalue"] < 0.001
+        assert res["test"]["pvalue"] < 0.001 and res["test"]["significant"] is True
         # V de Cramér = sqrt(chi2_sans_correction / n) pour un 2×2 = |30*30-10*10|... vérif : phi = (30*30-10*10)/sqrt(40*40*40*40) = 800/1600 = 0.5
         assert res["cramer_v"] == pytest.approx(0.5, abs=1e-6)
 
@@ -323,6 +323,7 @@ class TestContingence:
         assert sps.chi2_contingency(table).pvalue < 0.02
         res = categorical_categorical(table, ["A", "B", "C"], ["X", "Y", "Z"])
         assert "Aucune association significative" in res["interpretation"]
+        assert res["test"]["significant"] is False
         assert res["test"]["name"] == "Khi-deux d'indépendance, p-value simulée"
         assert "9\u00a0999 tableaux simulés" in res["test"]["reason"]
         assert res["test"]["df"] is None

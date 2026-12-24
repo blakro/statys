@@ -5,11 +5,13 @@ Tests du générateur de rapport PDF.
 """
 
 import base64
+import datetime
 
 import pytest
 
 from _report import (
     MAX_TABLE_ROWS,
+    MAX_UNSPLIT_ROWS,
     _safe_color,
     build_report_html,
     format_currency,
@@ -125,6 +127,19 @@ class TestBuildHtml:
         payload["sections"][0]["tables"][0]["rows"] = [["x", i] for i in range(500)]
         html = build_report_html(payload)
         assert f"tronqué à {MAX_TABLE_ROWS} lignes" in html
+
+
+    def test_date_de_l_utilisateur(self):
+        # À 0 h 30 à Niamey, le serveur (UTC) est encore à la veille.
+        payload = sample_payload()
+        payload["context"]["generated_on"] = datetime.date(2027, 1, 1)
+        assert "le 1er janvier 2027." in build_report_html(payload)
+
+    def test_petits_tableaux_non_coupes(self):
+        payload = sample_payload()
+        assert '<div class="unsplit">' in build_report_html(payload)
+        payload["sections"][0]["tables"][0]["rows"] = [["x", i] for i in range(MAX_UNSPLIT_ROWS + 1)]
+        assert '<div class="unsplit">' not in build_report_html(payload)
 
 
 class TestFormatCurrency:

@@ -220,6 +220,8 @@ class ReportContext(BaseModel):
     column_count: int = 0
     import_options: str = ""
     exec_note: str = ""
+    # Jour de l'export chez l'utilisateur ; à défaut, celui du serveur (UTC).
+    generated_on: datetime.date | None = None
     # Lieu d'établissement du rapport (ex. Niamey), utilisé dans le bloc signature.
     location: str = ""
     # Identité de l'exportateur (journal d'audit — jamais les données).
@@ -244,7 +246,8 @@ def api_report_pdf(payload: ReportInput) -> Response:
         pdf = render_pdf(payload.model_dump())
     except PdfEngineUnavailable as e:
         raise HTTPException(status_code=503, detail=str(e))
-    filename = f"rapport-statys-{datetime.date.today().isoformat()}.pdf"
+    day = payload.context.generated_on or datetime.date.today()
+    filename = f"rapport-statys-{day.isoformat()}.pdf"
     return Response(
         content=pdf,
         media_type="application/pdf",

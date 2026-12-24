@@ -120,6 +120,7 @@ export function boxFigure(name: string, stats: BoxStats): Figure {
       xaxis: { title: { text: name } },
       yaxis: { type: "category", showticklabels: false },
     },
+    printHeight: 220,
   };
 }
 

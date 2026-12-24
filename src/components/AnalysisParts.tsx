@@ -5,18 +5,18 @@
 import { useEffect } from "react";
 import { formatCount, formatPEquals, plural } from "@/lib/format";
 import type { Figure } from "@/lib/plotly";
-import type { ReportEntry, ReportTableSpec } from "@/lib/report";
+import type { ReportSection, ReportTableSpec } from "@/lib/report";
 import type { Sample } from "@/lib/sampling";
 import { useSession } from "@/lib/store";
 import type { AnalysisFailure } from "@/lib/use-analysis";
 import { PlotlyChart } from "@/components/PlotlyChart";
 
-/** Ajoute l'analyse affichée au rapport, ou met à jour sa section. `entry` doit être mémorisé. */
-export function useReportEntry(entry: Omit<ReportEntry, "createdAt"> | null) {
+/** Ajoute l'analyse affichée au rapport, ou met à jour sa section. `section` doit être mémorisé. */
+export function useReportEntry(section: ReportSection | null) {
   const addReportEntry = useSession((s) => s.addReportEntry);
   useEffect(() => {
-    if (entry) addReportEntry({ ...entry, createdAt: Date.now() });
-  }, [entry, addReportEntry]);
+    if (section) addReportEntry(section);
+  }, [section, addReportEntry]);
 }
 
 /** Carte d'un graphique ; `children` accueille ses réglages. */

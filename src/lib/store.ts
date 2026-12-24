@@ -6,6 +6,7 @@
  */
 
 import { create } from "zustand";
+import { formatIsoDay } from "./detect";
 import {
   ColumnMeta,
   ColumnType,
@@ -14,8 +15,16 @@ import {
   ImportOptions,
 } from "./dataset";
 import { parseFile, ParseError } from "./parse";
-import { clearApiCache } from "./api";
-import { ReportEntry } from "./report";
+import { ApiError, clearApiCache } from "./api";
+import { ReportEntry, ReportSection } from "./report";
+import {
+  buildReport,
+  DEFAULT_REPORT_FORM,
+  downloadFile,
+  ExportPhase,
+  ReportForm,
+  ReportSource,
+} from "./report-export";
 
 interface SessionState {
   dataset: Dataset | null;
@@ -29,15 +38,43 @@ interface SessionState {
   reportEntries: ReportEntry[];
   /** Sections retirées parce que la lecture des données a changé depuis leur calcul. */
   staleEntries: Pick<ReportEntry, "id" | "title">[];
+  reportForm: ReportForm;
+  /** Avancement du dernier export : il se poursuit quand on change d'onglet. */
+  reportPhase: ExportPhase;
 
   importFile: (file: File) => Promise<void>;
   updateOptions: (options: Partial<ImportOptions>) => Promise<void>;
   setColumnType: (columnIndex: number, type: ColumnType) => void;
   /** Tranche la lecture des nombres ambigus d'une colonne (« 950.000 »). */
   setColumnDecimal: (columnIndex: number, decimal: "," | ".") => void;
-  addReportEntry: (entry: ReportEntry) => void;
+  addReportEntry: (section: ReportSection) => void;
   removeReportEntry: (id: string) => void;
+  /** Coche ou décoche une section, ou toutes si `id` est omis. */
+  includeReportEntry: (included: boolean, id?: string) => void;
+  /** Avance (−1) ou recule (+1) une section d'une place dans le rapport. */
+  moveReportEntry: (id: string, offset: -1 | 1) => void;
+  updateReportForm: (changes: Partial<ReportForm>) => void;
+  generateReport: (exporter: ReportSource["exporter"]) => Promise<void>;
   reset: () => void;
+}
+
+/** Libère le dernier PDF, gardé en mémoire pour pouvoir le télécharger à nouveau. */
+function releaseReport({ reportPhase }: Pick<SessionState, "reportPhase">) {
+  if (reportPhase.step === "done") URL.revokeObjectURL(reportPhase.url);
+}
+
+/**
+ * Rapport d'un nouveau fichier : l'identité de l'établissement reste valable, pas
+ * le titre ni la note, qui parlaient du fichier précédent.
+ */
+function freshReport(state: Pick<SessionState, "reportForm" | "reportPhase">) {
+  releaseReport(state);
+  return {
+    reportEntries: [],
+    staleEntries: [],
+    reportForm: { ...state.reportForm, reportTitle: "", execNote: "" },
+    reportPhase: { step: "idle" } as const,
+  };
 }
 
 /** Retire du journal les sections calculées sur des valeurs qui ne sont plus celles de l'écran. */
@@ -68,6 +105,8 @@ export const useSession = create<SessionState>((set, get) => ({
   isParsing: false,
   reportEntries: [],
   staleEntries: [],
+  reportForm: DEFAULT_REPORT_FORM,
+  reportPhase: { step: "idle" },
 
   importFile: async (file: File) => {
     set({ isParsing: true, importError: null });
@@ -81,8 +120,7 @@ export const useSession = create<SessionState>((set, get) => ({
         fileBuffer: buffer,
         importOptions: options,
         isParsing: false,
-        reportEntries: [],
-        staleEntries: [],
+        ...freshReport(get()),
       });
     } catch (e) {
       set({
@@ -145,18 +183,59 @@ export const useSession = create<SessionState>((set, get) => ({
     });
   },
 
-  addReportEntry: (entry: ReportEntry) => {
+  addReportEntry: (section: ReportSection) => {
     const { reportEntries, staleEntries } = get();
-    const index = reportEntries.findIndex((e) => e.id === entry.id);
+    const index = reportEntries.findIndex((e) => e.id === section.id);
     const next = reportEntries.slice();
-    // Re-visite d'une analyse : remplace la section, conserve sa position.
-    if (index >= 0) next[index] = { ...entry, createdAt: reportEntries[index].createdAt };
-    else next.push(entry);
-    set({ reportEntries: next, staleEntries: staleEntries.filter((e) => e.id !== entry.id) });
+    // Re-visite d'une analyse : la section garde sa place, et reste décochée si elle l'était.
+    if (index >= 0) next[index] = { ...section, included: reportEntries[index].included };
+    else next.push({ ...section, included: true });
+    set({ reportEntries: next, staleEntries: staleEntries.filter((e) => e.id !== section.id) });
   },
 
   removeReportEntry: (id: string) =>
     set({ reportEntries: get().reportEntries.filter((e) => e.id !== id) }),
+
+  includeReportEntry: (included: boolean, id?: string) =>
+    set({
+      reportEntries: get().reportEntries.map((e) =>
+        id === undefined || e.id === id ? { ...e, included } : e
+      ),
+    }),
+
+  moveReportEntry: (id: string, offset: -1 | 1) => {
+    const next = get().reportEntries.slice();
+    const from = next.findIndex((e) => e.id === id);
+    const to = from + offset;
+    if (from < 0 || to < 0 || to >= next.length) return;
+    [next[from], next[to]] = [next[to], next[from]];
+    set({ reportEntries: next });
+  },
+
+  updateReportForm: (changes: Partial<ReportForm>) =>
+    set({ reportForm: { ...get().reportForm, ...changes } }),
+
+  generateReport: async (exporter: ReportSource["exporter"]) => {
+    const { dataset, fileBuffer, importOptions, reportEntries, reportForm: form } = get();
+    const entries = reportEntries.filter((e) => e.included);
+    if (!dataset || entries.length === 0) return;
+    releaseReport(get());
+    // Si un autre fichier est importé entre-temps, son onglet Rapport n'a pas à suivre celui-ci.
+    const setPhase = (reportPhase: ExportPhase) => {
+      if (get().fileBuffer === fileBuffer) set({ reportPhase });
+    };
+    try {
+      const pdf = await buildReport({ dataset, importOptions, entries, form, exporter }, setPhase);
+      const fileName = `rapport-statys-${formatIsoDay(new Date())}.pdf`;
+      const url = URL.createObjectURL(pdf);
+      downloadFile(url, fileName);
+      setPhase({ step: "done", url, size: pdf.size, fileName });
+    } catch (e) {
+      const message =
+        e instanceof ApiError ? e.message : "Erreur inattendue pendant la génération.";
+      setPhase({ step: "error", message });
+    }
+  },
 
   reset: () => {
     clearApiCache();
@@ -166,8 +245,7 @@ export const useSession = create<SessionState>((set, get) => ({
       importOptions: DEFAULT_IMPORT_OPTIONS,
       importError: null,
       isParsing: false,
-      reportEntries: [],
-      staleEntries: [],
+      ...freshReport(get()),
     });
   },
 }));

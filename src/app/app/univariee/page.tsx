@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { COLUMN_TYPE_LABELS } from "@/lib/dataset";
 import { useSession } from "@/lib/store";
+import { NoDataset } from "@/components/NoDataset";
 import { TimeSeries } from "@/components/TimeSeries";
 import { VariablePicker } from "@/components/univariate/VariablePicker";
 import { NumericUnivariate } from "@/components/univariate/NumericUnivariate";
@@ -15,16 +15,10 @@ export default function UnivarieePage() {
 
   if (!dataset) {
     return (
-      <div className="card mx-auto max-w-2xl px-8 py-16 text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-navy-950">Analyse univariée</h1>
-        <p className="mx-auto mt-2 max-w-md text-sm text-slate-500">
-          Importez d&apos;abord un jeu de données : les analyses se font en mémoire, sans stockage
-          serveur, et sont perdues à la fermeture de l&apos;onglet.
-        </p>
-        <Link href="/app/donnees" className="btn-primary mt-8">
-          Importer un fichier
-        </Link>
-      </div>
+      <NoDataset title="Analyse univariée">
+        Importez d&apos;abord un jeu de données : les analyses se font en mémoire, sans stockage
+        serveur, et sont perdues à la fermeture de l&apos;onglet.
+      </NoDataset>
     );
   }
 
