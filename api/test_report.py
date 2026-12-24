@@ -1,15 +1,22 @@
 """
 Tests du générateur de rapport PDF.
 
-    cd web/api && ../.venv/bin/python -m pytest test_report.py -q
+    cd api && python -m pytest test_report.py -q
 """
 
 import base64
+import datetime
+import pathlib
+import shutil
+import subprocess
+import sys
 
 import pytest
 
 from _report import (
     MAX_TABLE_ROWS,
+    MAX_UNSPLIT_ROWS,
+    _VENDOR_DIR as VENDOR_DIR,
     _safe_color,
     build_report_html,
     format_currency,
@@ -127,6 +134,28 @@ class TestBuildHtml:
         assert f"tronqué à {MAX_TABLE_ROWS} lignes" in html
 
 
+    def test_date_de_l_utilisateur(self):
+        # À 0 h 30 à Niamey, le serveur (UTC) est encore à la veille.
+        payload = sample_payload()
+        payload["context"]["generated_on"] = datetime.date(2027, 1, 1)
+        assert "le 1er janvier 2027." in build_report_html(payload)
+
+    def test_typographie_francaise(self):
+        payload = sample_payload()
+        payload["context"] |= {"file_name": "a.csv", "row_count": 500_000, "column_count": 1}
+        payload["sections"][0]["interpretation"] = "Écart net : « A » dépasse « B » (r = 0,8) ; à vérifier <vite>."
+        html = build_report_html(payload)
+        assert "a.csv — 500\u00a0000 lignes, 1 colonne<" in html
+        assert "«\u00a0a.csv\u00a0» (500\u00a0000 lignes)" in html
+        assert "Écart net\u00a0: «\u00a0A\u00a0» dépasse «\u00a0B\u00a0» (r\u00a0=\u00a00,8)\u00a0; à vérifier &lt;vite&gt;." in html
+
+    def test_petits_tableaux_non_coupes(self):
+        payload = sample_payload()
+        assert '<div class="unsplit">' in build_report_html(payload)
+        payload["sections"][0]["tables"][0]["rows"] = [["x", i] for i in range(MAX_UNSPLIT_ROWS + 1)]
+        assert '<div class="unsplit">' not in build_report_html(payload)
+
+
 class TestFormatCurrency:
     # Séparateur de milliers = espace insécable fine (U+202F).
     NB = "\u202f"
@@ -205,3 +234,25 @@ class TestRenderPdf:
         pdf = render_pdf(payload)
         assert pdf[:5] == b"%PDF-"
         assert len(pdf) > 10_000
+
+    @pytest.mark.skipif(sys.platform != "linux", reason="la copie embarquée est faite pour Linux")
+    def test_copie_embarquee_inutilisable(self, tmp_path):
+        """Il lui manque une bibliothèque : rien n'en est chargé, tout viendra du système."""
+        vendor = tmp_path / "weasyprint"
+        shutil.copytree(VENDOR_DIR, vendor)
+        fontconfig = vendor / "lib" / "libfontconfig.so.1"
+        fontconfig.write_bytes(fontconfig.read_bytes().replace(b"libxml2.so.2", b"libabsente.9"))
+        script = (
+            "import pathlib, sys, _report\n"
+            "_report._VENDOR_DIR = pathlib.Path(sys.argv[1])\n"
+            "_report._activate_vendored_native_libs()\n"
+            "print(sys.argv[1] in pathlib.Path('/proc/self/maps').read_text())\n"
+        )
+        # Processus à part : les autres tests ont déjà chargé la vraie copie.
+        run = subprocess.run(
+            [sys.executable, "-c", script, str(vendor)],
+            cwd=pathlib.Path(__file__).parent,
+            capture_output=True,
+            text=True,
+        )
+        assert (run.stdout.strip(), run.returncode) == ("False", 0), run.stderr

@@ -2,13 +2,15 @@
 Tests unitaires du moteur statistique univarié.
 
 Vérifie la cohérence des résultats sur des cas connus :
-    cd web && .venv/bin/python -m pytest api/test_stats.py -q
+    cd api && python -m pytest test_stats.py -q
 """
 
 import math
+import re
 
 import numpy as np
 import pytest
+from scipy import stats as sps
 
 from _stats import (
     SHAPIRO_MAX_N,
@@ -108,3 +110,45 @@ class TestUnivariateNumeric:
     def test_erreur_si_aucune_valeur(self):
         with pytest.raises(ValueError):
             univariate_numeric([None, None])
+
+    def test_somme_et_intervalle_de_confiance(self):
+        # Intervalle de Student recalculé par scipy.
+        x = np.array([12.0, 15.0, 9.0, 20.0, 14.0])
+        central = univariate_numeric(x)["stats"]["central"]
+        assert central["sum"] == 70
+        assert central["ci95"] == pytest.approx(sps.t.interval(0.95, 4, x.mean(), sps.sem(x)))
+        assert univariate_numeric([3.0])["stats"]["central"]["ci95"] is None
+
+    def test_petites_valeurs_non_arrondies_a_zero(self):
+        assert univariate_numeric([1e-8, 2e-8, 3e-8])["stats"]["central"]["mean"] == pytest.approx(2e-8)
+
+
+class TestInterpretation:
+    def test_montants_etales(self):
+        rng = np.random.default_rng(0)
+        x = rng.lognormal(13, 1.2, 300)
+        result = univariate_numeric(x)
+        text = result["interpretation"]
+        assert "fortement étalée vers la droite" in text
+        assert "éloignent la moyenne" in text
+        # Même règle que la boîte à moustaches.
+        q1, q3 = np.percentile(x, [25, 75])
+        assert result["stats"]["outliers"] == (x > q3 + 1.5 * (q3 - q1)).sum()
+        assert f"{result['stats']['outliers']} valeurs" in text
+        assert not re.search(r"\d\.\d", text)
+
+    def test_majorite_de_valeurs_nulles(self):
+        # Impayés : dire que 80 % valent 0 est plus utile que d'annoncer 20 % de valeurs atypiques.
+        text = univariate_numeric([0.0] * 80 + [float(v) for v in range(1, 21)])["interpretation"]
+        assert "80\u00a0% des valeurs sont égales à 0" in text
+        assert "atypiques" not in text
+
+    def test_grand_effectif(self):
+        rng = np.random.default_rng(0)
+        assert "QQ-plot" in univariate_numeric(rng.exponential(size=6000))["interpretation"]
+
+    def test_valeurs_identiques(self):
+        result = univariate_numeric([5.0] * 10)
+        assert result["normality"] is None
+        assert "pas toutes identiques" in result["interpretation"]
+

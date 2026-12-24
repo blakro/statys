@@ -1,21 +1,42 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { COLUMN_TYPE_LABELS, ColumnMeta } from "@/lib/dataset";
+import { COLUMN_TYPE_LABELS, ColumnMeta, ColumnType, Dataset } from "@/lib/dataset";
 import { useSession } from "@/lib/store";
+import { SegmentedControl } from "@/components/AnalysisParts";
+import { NoDataset } from "@/components/NoDataset";
+import { TimeSeries } from "@/components/TimeSeries";
 import { NumericNumeric } from "@/components/bivariate/NumericNumeric";
 import { CategoricalNumeric } from "@/components/bivariate/CategoricalNumeric";
 import { CategoricalCategorical } from "@/components/bivariate/CategoricalCategorical";
 import { CorrelationMatrix } from "@/components/bivariate/CorrelationMatrix";
+import { DateCategorical, DateDelay } from "@/components/bivariate/DateCrossings";
 
-type Mode = "pair" | "matrix";
+const MODES = [
+  ["pair", "Croisement de deux variables"],
+  ["matrix", "Matrice de corrélation"],
+] as const;
+type Mode = (typeof MODES)[number][0];
 
-/** date → non géré ; text → traité comme catégoriel pour le croisement. */
-function effectiveKind(col: ColumnMeta): "numeric" | "categorical" | "date" {
-  if (col.type === "numeric") return "numeric";
-  if (col.type === "date") return "date";
-  return "categorical";
+/** Choisit l'analyse d'après le type des deux variables ; un texte se croise comme une modalité. */
+function PairAnalysis({ dataset, x, y }: { dataset: Dataset; x: ColumnMeta; y: ColumnMeta }) {
+  const pair = { dataset, xName: x.name, yName: y.name };
+  const named = (...types: ColumnType[]) => [x, y].find((c) => types.includes(c.type))?.name;
+  const date = named("date");
+  const numeric = named("numeric");
+  const categorical = named("categorical", "text");
+
+  if (date && numeric) return <TimeSeries dataset={dataset} dateName={date} numericName={numeric} />;
+  if (date && categorical) {
+    return <DateCategorical dataset={dataset} dateName={date} categoricalName={categorical} />;
+  }
+  if (numeric && categorical) {
+    return (
+      <CategoricalNumeric dataset={dataset} categoricalName={categorical} numericName={numeric} />
+    );
+  }
+  if (date) return <DateDelay {...pair} />;
+  return numeric ? <NumericNumeric {...pair} /> : <CategoricalCategorical {...pair} />;
 }
 
 function Picker({
@@ -62,64 +83,14 @@ export default function BivarieePage() {
 
   if (!dataset) {
     return (
-      <div className="card mx-auto max-w-2xl px-8 py-16 text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-navy-950">Analyse bivariée</h1>
-        <p className="mx-auto mt-2 max-w-md text-sm text-slate-500">
-          Importez d&apos;abord un jeu de données pour croiser deux variables.
-        </p>
-        <Link href="/app/donnees" className="btn-primary mt-8">
-          Importer un fichier
-        </Link>
-      </div>
+      <NoDataset title="Analyse bivariée">
+        Importez d&apos;abord un jeu de données pour croiser deux variables.
+      </NoDataset>
     );
   }
 
   const xCol = xName ? dataset.columns.find((c) => c.name === xName) : undefined;
   const yCol = yName ? dataset.columns.find((c) => c.name === yName) : undefined;
-
-  let analysis: React.ReactNode = null;
-  if (mode === "pair" && xCol && yCol) {
-    const kx = effectiveKind(xCol);
-    const ky = effectiveKind(yCol);
-    if (kx === "date" || ky === "date") {
-      analysis = (
-        <p className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800">
-          Le croisement avec une variable de type date arrive dans une phase ultérieure. Vous
-          pouvez forcer la colonne en « Catégorielle » dans l&apos;onglet Données (ex. pour croiser
-          par année).
-        </p>
-      );
-    } else if (kx === "numeric" && ky === "numeric") {
-      analysis = (
-        <NumericNumeric
-          key={`${xCol.name}|${yCol.name}`}
-          dataset={dataset}
-          xName={xCol.name}
-          yName={yCol.name}
-        />
-      );
-    } else if (kx === "categorical" && ky === "categorical") {
-      analysis = (
-        <CategoricalCategorical
-          key={`${xCol.name}|${yCol.name}`}
-          dataset={dataset}
-          xName={xCol.name}
-          yName={yCol.name}
-        />
-      );
-    } else {
-      const catName = kx === "categorical" ? xCol.name : yCol.name;
-      const numName = kx === "numeric" ? xCol.name : yCol.name;
-      analysis = (
-        <CategoricalNumeric
-          key={`${catName}|${numName}`}
-          dataset={dataset}
-          categoricalName={catName}
-          numericName={numName}
-        />
-      );
-    }
-  }
 
   return (
     <div className="space-y-6">
@@ -127,24 +98,16 @@ export default function BivarieePage() {
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-navy-950">Analyse bivariée</h1>
           <p className="mt-1 text-sm text-slate-500">
-            Le test statistique est sélectionné automatiquement selon les conditions vérifiées
-            (normalité, homogénéité des variances, effectifs attendus).
+            L&apos;analyse dépend du type des deux variables, et le test statistique des conditions
+            vérifiées (normalité, homogénéité des variances, effectifs attendus).
           </p>
         </div>
-        <div className="flex rounded-lg border border-slate-200 bg-white p-0.5 text-sm">
-          <button
-            className={`rounded-md px-3 py-1.5 ${mode === "pair" ? "bg-navy-800 text-white" : "text-slate-600"}`}
-            onClick={() => setMode("pair")}
-          >
-            Croisement de deux variables
-          </button>
-          <button
-            className={`rounded-md px-3 py-1.5 ${mode === "matrix" ? "bg-navy-800 text-white" : "text-slate-600"}`}
-            onClick={() => setMode("matrix")}
-          >
-            Matrice de corrélation
-          </button>
-        </div>
+        <SegmentedControl
+          label="Type d'analyse"
+          options={MODES}
+          value={mode}
+          onChange={setMode}
+        />
       </div>
 
       {mode === "pair" ? (
@@ -165,7 +128,9 @@ export default function BivarieePage() {
               onChange={setYName}
             />
           </div>
-          {analysis}
+          {xCol && yCol && (
+            <PairAnalysis key={`${xCol.name}|${yCol.name}`} dataset={dataset} x={xCol} y={yCol} />
+          )}
         </>
       ) : (
         <CorrelationMatrix dataset={dataset} />

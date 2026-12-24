@@ -1,0 +1,46 @@
+name: Vérifications
+
+on: push
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Fuseau des utilisateurs : un décalage de date passerait inaperçu en UTC.
+  TZ: Africa/Niamey
+
+jobs:
+  interface:
+    name: Interface
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  moteur:
+    name: Moteur statistique
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      # Dans l'image AWS du Python de production : les bibliothèques embarquées
+      # pour le PDF ont besoin de quelques autres, qu'elle est censée fournir.
+      - run: >
+          docker run --rm --env TZ --volume "$PWD:/statys" --workdir /statys/api
+          --entrypoint sh public.ecr.aws/lambda/python:3.12
+          -c "pip install --quiet -r ../requirements-dev.txt && python -m pytest -q"

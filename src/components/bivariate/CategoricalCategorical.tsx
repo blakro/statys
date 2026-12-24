@@ -1,16 +1,44 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { Dataset } from "@/lib/dataset";
-import { useSession } from "@/lib/store";
-import { buildCrosstab, MAX_CROSS_MODALITIES } from "@/lib/bivariate-prep";
-import { ApiError, CategoricalCategoricalResult, fetchCategoricalCategorical } from "@/lib/api";
-import { PlotlyChart } from "@/components/PlotlyChart";
-import { ErrorNotice, fmt, fmtP, InterpretationCard, LoadingNotice, numberFr } from "./common";
+import { useCallback, useMemo, useState } from "react";
+import { analysisKey, Dataset } from "@/lib/dataset";
+import { buildCrosstab, Crosstab, MAX_CROSS_MODALITIES } from "@/lib/bivariate-prep";
+import { fetchCategoricalCategorical } from "@/lib/api";
+import { crossFigure, CrossMode } from "@/lib/figures";
+import {
+  formatCoefficient,
+  formatCount,
+  formatNumber,
+  formatPEquals,
+  formatStatistic,
+  plural,
+} from "@/lib/format";
+import { useAnalysis } from "@/lib/use-analysis";
+import { AnalysisSkeleton } from "@/components/Skeleton";
+import {
+  ErrorNotice,
+  FigureCard,
+  InterpretationCard,
+  SegmentedControl,
+  TestResult,
+  useReportEntry,
+  WarningNotice,
+} from "@/components/AnalysisParts";
 
-type TableView = "observed" | "expected" | "residuals";
+const CHART_MODES = [
+  ["stack", "Empilé"],
+  ["share", "En %"],
+  ["group", "Groupé"],
+] as const;
 
-/** Qualitatif × qualitatif : contingence, Khi-deux / Fisher, V de Cramér, résidus. */
+const TABLE_VIEWS = [
+  ["observed", "Observés"],
+  ["expected", "Attendus"],
+  ["residuals", "Résidus standardisés"],
+] as const;
+type TableView = (typeof TABLE_VIEWS)[number][0];
+
+/** Croisement de deux variables qualitatives du fichier. */
 export function CategoricalCategorical({
   dataset,
   xName,
@@ -21,293 +49,250 @@ export function CategoricalCategorical({
   yName: string;
 }) {
   const crosstab = useMemo(() => buildCrosstab(dataset, xName, yName), [dataset, xName, yName]);
-  const [result, setResult] = useState<CategoricalCategoricalResult | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const variables = useMemo(() => [xName, yName], [xName, yName]);
+  return (
+    <CrosstabAnalysis
+      crosstab={crosstab}
+      xName={xName}
+      yName={yName}
+      variables={variables}
+      cacheKey={analysisKey(dataset, xName, yName)}
+    />
+  );
+}
+
+/** Contingence, Khi-deux / Fisher / simulation, V de Cramér, résidus. */
+export function CrosstabAnalysis({
+  crosstab,
+  xName,
+  yName,
+  variables,
+  cacheKey,
+  defaultMode = "stack",
+  controls,
+}: {
+  crosstab: Crosstab;
+  /** Ce que comptent les lignes et les colonnes du tableau. */
+  xName: string;
+  yName: string;
+  /** Colonnes du fichier dont le tableau dépend ; tableau mémorisé. */
+  variables: string[];
+  cacheKey: string;
+  defaultMode?: CrossMode;
+  /** Réglages propres à l'appelant, affichés avec ceux du graphique. */
+  controls?: React.ReactNode;
+}) {
+  const { rowLabels, colLabels, observed, total, excluded } = crosstab;
+  const testable =
+    !crosstab.tooManyModalities && rowLabels.length >= 2 && colLabels.length >= 2;
+
+  const [mode, setMode] = useState<CrossMode>(defaultMode);
   const [view, setView] = useState<TableView>("observed");
-  const [stacked, setStacked] = useState(true);
 
-  useEffect(() => {
-    if (crosstab.tooManyModalities || crosstab.rowLabels.length < 2 || crosstab.colLabels.length < 2)
-      return;
-    let cancelled = false;
-    setResult(null);
-    setError(null);
-    fetchCategoricalCategorical(
-      crosstab.observed,
-      crosstab.rowLabels,
-      crosstab.colLabels,
-      `${dataset.fileName}|${xName}|${yName}`
-    )
-      .then((r) => !cancelled && setResult(r))
-      .catch((e) => !cancelled && setError(e instanceof ApiError ? e.message : "Erreur inattendue."));
-    return () => {
-      cancelled = true;
-    };
-  }, [dataset.fileName, xName, yName, crosstab]);
+  const run = useCallback(
+    () => fetchCategoricalCategorical(observed, rowLabels, colLabels, cacheKey),
+    [observed, rowLabels, colLabels, cacheKey]
+  );
+  const { result, failure, retry } = useAnalysis(testable ? run : null);
 
-  // Alimente le journal du rapport PDF.
-  const addReportEntry = useSession((s) => s.addReportEntry);
-  useEffect(() => {
-    if (!result) return;
-    addReportEntry({
-      id: `cc:${xName}|${yName}`,
-      kind: "bivariate-cc",
+  const section = useMemo(() => {
+    if (!result) return null;
+    const { test } = result;
+    const corner = `${xName} \\ ${yName}`;
+    return {
+      id: `cc:${variables.join("|")}`,
+      kind: "bivariate-cc" as const,
+      variables,
       title: `${xName} × ${yName}`,
-      subtitle: `Tableau ${crosstab.rowLabels.length} × ${crosstab.colLabels.length} — ${numberFr.format(crosstab.total)} observations`,
+      subtitle: `Tableau ${rowLabels.length} × ${colLabels.length} — ${plural(total, "observation")}`,
       interpretation: result.interpretation,
-      figures: [
-        {
-          title: "Répartition croisée (barres empilées)",
-          data: crosstab.colLabels.map((col, j) => ({
-            type: "bar",
-            name: col,
-            x: crosstab.rowLabels,
-            y: crosstab.observed.map((row) => row[j]),
-          })),
-          layout: {
-            barmode: "stack",
-            xaxis: { title: { text: xName }, automargin: true },
-            yaxis: { title: { text: "Effectif" } },
-            legend: { title: { text: yName } },
-          },
-        },
-      ],
+      figures: [crossFigure(xName, yName, crosstab, mode)],
       tables: [
         {
           title: "Test d'indépendance",
           columns: ["Élément", "Valeur"],
           rows: [
-            ["Test", result.test.name + (result.test.reason ? ` (${result.test.reason})` : "")],
+            ["Test", test.name + (test.reason ? ` (${test.reason})` : "")],
             [
-              result.test.statistic_label,
-              `${fmt(result.test.statistic)}${result.test.df !== null ? ` — ddl = ${result.test.df}` : ""}`,
+              "Résultat",
+              `${formatStatistic(test.statistic_label, test)}, ${formatPEquals(test.pvalue)}`,
             ],
-            ["p-value", fmtP(result.test.pvalue)],
-            ["V de Cramér", `${fmt(result.cramer_v)} (${result.cramer_v_magnitude})`],
-            ["Effectif attendu minimal", fmt(result.min_expected)],
+            ["V de Cramér", `${formatCoefficient(result.cramer_v)} (effet ${result.cramer_v_magnitude})`],
+            ["Effectif attendu min.", formatNumber(result.min_expected)],
           ],
         },
         {
           title: "Effectifs observés",
-          columns: [`${xName} \\ ${yName}`, ...crosstab.colLabels.slice(0, 12)],
-          rows: crosstab.rowLabels
-            .slice(0, 30)
-            .map((label, i) => [
-              label,
-              ...crosstab.observed[i].slice(0, 12).map((v) => numberFr.format(v)),
-            ]),
+          columns: [corner, ...colLabels],
+          rows: rowLabels.map((label, i) => [label, ...observed[i].map(formatCount)]),
         },
-        {
-          title: "Résidus standardisés ajustés (|r| > 2 : cellule porteuse de l'association)",
-          columns: [`${xName} \\ ${yName}`, ...crosstab.colLabels.slice(0, 12)],
-          rows: crosstab.rowLabels
-            .slice(0, 30)
-            .map((label, i) => [label, ...result.residuals[i].slice(0, 12).map((v) => fmt(v))]),
-        },
+        // Sans association significative, un résidu élevé ne serait qu'un effet du hasard.
+        ...(test.significant
+          ? [
+              {
+                title: "Résidus standardisés ajustés (au-delà de ± 2 : écart notable)",
+                columns: [corner, ...colLabels],
+                rows: rowLabels.map((label, i) => [
+                  label,
+                  ...result.residuals[i].map(formatNumber),
+                ]),
+              },
+            ]
+          : []),
       ],
-      createdAt: Date.now(),
-    });
-  }, [result, xName, yName, crosstab, addReportEntry]);
+    };
+  }, [result, xName, yName, variables, crosstab, rowLabels, colLabels, observed, total, mode]);
+  useReportEntry(section);
 
   if (crosstab.tooManyModalities) {
     return (
-      <ErrorNotice
-        message={`Une des deux variables dépasse ${MAX_CROSS_MODALITIES} modalités : le croisement ne serait pas interprétable. Regroupez d'abord les modalités rares.`}
-      />
+      <WarningNotice>
+        Une des deux variables dépasse {MAX_CROSS_MODALITIES} modalités : le croisement ne serait
+        pas interprétable. Regroupez d&apos;abord les modalités rares.
+      </WarningNotice>
     );
   }
-  if (crosstab.rowLabels.length < 2 || crosstab.colLabels.length < 2) {
+  if (!testable) {
     return (
-      <ErrorNotice message="Chaque variable doit avoir au moins deux modalités non manquantes pour tester l'indépendance." />
+      <WarningNotice>
+        Chaque variable doit avoir au moins deux modalités non manquantes pour tester
+        l&apos;indépendance.
+      </WarningNotice>
     );
   }
-  if (error) return <ErrorNotice message={error} />;
-  if (!result) return <LoadingNotice />;
+  if (failure) return <ErrorNotice failure={failure} onRetry={retry} />;
+  if (!result || !section) return <AnalysisSkeleton />;
 
-  const cells: number[][] =
-    view === "observed" ? crosstab.observed : view === "expected" ? result.expected : result.residuals;
+  const { test } = result;
+  const cells = view === "observed" ? observed : result[view];
 
   return (
     <div className="space-y-6">
       <InterpretationCard text={result.interpretation} />
 
-      <div className="grid gap-6 xl:grid-cols-2">
-        {/* Diagramme en barres bivarié */}
-        <div className="card p-4">
-          <div className="mb-2 flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-navy-950">Répartition croisée</h3>
-            <div className="flex rounded-lg border border-slate-200 p-0.5 text-xs">
-              <button
-                className={`rounded-md px-2.5 py-1 ${stacked ? "bg-navy-800 text-white" : "text-slate-600"}`}
-                onClick={() => setStacked(true)}
-              >
-                Empilé
-              </button>
-              <button
-                className={`rounded-md px-2.5 py-1 ${!stacked ? "bg-navy-800 text-white" : "text-slate-600"}`}
-                onClick={() => setStacked(false)}
-              >
-                Groupé
-              </button>
-            </div>
-          </div>
-          <div className="h-96">
-            <PlotlyChart
-              ariaLabel={`Diagramme en barres ${xName} × ${yName}`}
-              data={crosstab.colLabels.map((col, j) => ({
-                type: "bar",
-                name: col,
-                x: crosstab.rowLabels,
-                y: crosstab.observed.map((row) => row[j]),
-              }))}
-              layout={{
-                barmode: stacked ? "stack" : "group",
-                xaxis: { title: { text: xName }, automargin: true },
-                yaxis: { title: { text: "Effectif" } },
-                legend: { orientation: "h", y: -0.25, title: { text: yName } },
-              }}
+      <div className="grid items-start gap-6 xl:grid-cols-2">
+        <FigureCard
+          figure={section.figures[0]}
+          ariaLabel={`Diagramme en barres ${xName} × ${yName}`}
+          className="h-96"
+        >
+          <div className="mb-2 flex flex-wrap gap-2">
+            {controls}
+            <SegmentedControl
+              label="Présentation du graphique"
+              options={CHART_MODES}
+              value={mode}
+              onChange={setMode}
             />
           </div>
-        </div>
+        </FigureCard>
 
-        {/* Résultat du test */}
-        <div className="card p-5">
-          <h3 className="mb-3 text-sm font-semibold text-navy-950">Test d&apos;indépendance</h3>
-          <div className="rounded-lg border border-navy-200 bg-navy-50 px-4 py-3">
-            <div className="font-medium text-navy-900">{result.test.name}</div>
-            {result.test.reason && (
-              <div className="mt-0.5 text-xs text-navy-700">
-                Bascule automatique : {result.test.reason}
+        <div className="card space-y-3 p-5 text-sm">
+          <h3 className="font-semibold text-navy-950">Test d&apos;indépendance</h3>
+          <TestResult
+            name={test.name}
+            reason={test.reason}
+            statistic={formatStatistic(test.statistic_label, test)}
+            pvalue={test.pvalue}
+            effect={`V de Cramér = ${formatCoefficient(result.cramer_v)}`}
+            magnitude={result.cramer_v_magnitude}
+          />
+          <dl className="grid grid-cols-2 gap-3">
+            {[
+              ["Effectif total (test)", formatCount(total)],
+              ["Effectif attendu minimal", formatNumber(result.min_expected)],
+            ].map(([label, value]) => (
+              <div key={label} className="rounded-lg bg-slate-50 px-3 py-2">
+                <dt className="text-xs text-slate-500">{label}</dt>
+                <dd className="font-medium tabular-nums text-navy-950">{value}</dd>
               </div>
-            )}
-            <div className="mt-1 text-sm text-navy-800">
-              {result.test.statistic_label} ={" "}
-              <span className="tabular-nums">{fmt(result.test.statistic)}</span>
-              {result.test.df !== null && (
-                <>
-                  {" "}— ddl = <span className="tabular-nums">{result.test.df}</span>
-                </>
-              )}{" "}
-              — p = <span className="tabular-nums font-semibold">{fmtP(result.test.pvalue)}</span>
-            </div>
-            <div className="mt-2 text-sm text-navy-800">
-              V de Cramér = <span className="tabular-nums font-semibold">{fmt(result.cramer_v)}</span>{" "}
-              <span className="badge ml-1 bg-white text-navy-700">{result.cramer_v_magnitude}</span>
-            </div>
-          </div>
-          {result.test.warning && (
-            <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
-              {result.test.warning}
-            </p>
-          )}
-          <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
-            <div className="rounded-lg bg-slate-50 px-3 py-2">
-              <dt className="text-xs text-slate-500">Effectif total (test)</dt>
-              <dd className="font-medium tabular-nums text-navy-950">
-                {numberFr.format(crosstab.total)}
-              </dd>
-            </div>
-            <div className="rounded-lg bg-slate-50 px-3 py-2">
-              <dt className="text-xs text-slate-500">Attendu minimal</dt>
-              <dd className="font-medium tabular-nums text-navy-950">{fmt(result.min_expected)}</dd>
-            </div>
+            ))}
           </dl>
-          {crosstab.excluded > 0 && (
-            <p className="mt-3 text-xs text-slate-500">
-              {numberFr.format(crosstab.excluded)} lignes exclues (valeur manquante sur l&apos;une
+          {excluded > 0 && (
+            <p className="text-xs text-slate-500">
+              {plural(excluded, "ligne exclue", "lignes exclues")} (valeur manquante sur l&apos;une
               des deux variables).
             </p>
           )}
         </div>
       </div>
 
-      {/* Tableau de contingence */}
       <div className="card overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
           <h3 className="text-sm font-semibold text-navy-950">Tableau de contingence</h3>
-          <div className="flex rounded-lg border border-slate-200 p-0.5 text-xs">
-            {(
-              [
-                ["observed", "Observés"],
-                ["expected", "Attendus"],
-                ["residuals", "Résidus standardisés"],
-              ] as [TableView, string][]
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                className={`rounded-md px-2.5 py-1 ${view === key ? "bg-navy-800 text-white" : "text-slate-600"}`}
-                onClick={() => setView(key)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl
+            label="Contenu du tableau"
+            options={TABLE_VIEWS}
+            value={view}
+            onChange={setView}
+          />
         </div>
         {view === "residuals" && (
           <p className="border-b border-slate-100 px-4 py-2 text-xs text-slate-500">
-            Résidus standardisés ajustés : |résidu| &gt; 2 (en couleur) signale une combinaison qui
-            porte l&apos;association — positif = sur-représentée, négatif = sous-représentée.
+            {test.significant
+              ? "En couleur, les combinaisons qui portent l'association : au-dessus de + 2, plus fréquentes qu'attendu ; en dessous de − 2, moins fréquentes."
+              : "Aucune association significative : même au-delà de ± 2, ces écarts peuvent venir du hasard."}
           </p>
         )}
         <div className="max-h-96 overflow-auto">
           <table className="w-full text-sm">
-            <thead className="sticky top-0 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+            <thead className="sticky top-0 bg-slate-50 text-left text-xs text-slate-500">
               <tr>
                 <th scope="col" className="px-4 py-2 font-medium">
                   {xName} \ {yName}
                 </th>
-                {crosstab.colLabels.map((c) => (
-                  <th key={c} scope="col" className="px-4 py-2 text-right font-medium">
-                    {c}
+                {colLabels.map((label) => (
+                  <th key={label} scope="col" className="px-4 py-2 text-right font-medium">
+                    {label}
                   </th>
                 ))}
                 {view === "observed" && (
-                  <th scope="col" className="px-4 py-2 text-right font-medium">Total</th>
+                  <th scope="col" className="px-4 py-2 text-right font-medium">
+                    Total
+                  </th>
                 )}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {crosstab.rowLabels.map((rowLabel, i) => (
-                <tr key={rowLabel}>
-                  <td className="max-w-[160px] truncate px-4 py-2 font-medium text-navy-950" title={rowLabel}>
-                    {rowLabel}
-                  </td>
-                  {crosstab.colLabels.map((_, j) => {
-                    const v = cells[i][j];
-                    const strong = view === "residuals" && Math.abs(v) > 2;
+              {rowLabels.map((label, i) => (
+                <tr key={label}>
+                  <th
+                    scope="row"
+                    title={label}
+                    className="max-w-[160px] truncate px-4 py-2 text-left font-medium text-navy-950"
+                  >
+                    {label}
+                  </th>
+                  {cells[i].map((v, j) => {
+                    const strong = view === "residuals" && test.significant && Math.abs(v) > 2;
+                    const color = v > 0 ? "bg-navy-50 text-navy-800" : "bg-amber-50 text-amber-800";
                     return (
                       <td
                         key={j}
-                        className={`px-4 py-2 text-right tabular-nums ${
-                          strong
-                            ? v > 0
-                              ? "bg-navy-50 font-semibold text-navy-800"
-                              : "bg-amber-50 font-semibold text-amber-800"
-                            : ""
-                        }`}
+                        className={`px-4 py-2 text-right tabular-nums ${strong ? `font-semibold ${color}` : ""}`}
                       >
-                        {view === "observed" ? numberFr.format(v) : fmt(v)}
+                        {formatNumber(v)}
                       </td>
                     );
                   })}
                   {view === "observed" && (
                     <td className="px-4 py-2 text-right font-medium tabular-nums text-slate-600">
-                      {numberFr.format(crosstab.observed[i].reduce((a, b) => a + b, 0))}
+                      {formatCount(observed[i].reduce((a, b) => a + b, 0))}
                     </td>
                   )}
                 </tr>
               ))}
               {view === "observed" && (
                 <tr className="bg-slate-50 font-medium">
-                  <td className="px-4 py-2">Total</td>
-                  {crosstab.colLabels.map((_, j) => (
-                    <td key={j} className="px-4 py-2 text-right tabular-nums">
-                      {numberFr.format(crosstab.observed.reduce((a, row) => a + row[j], 0))}
+                  <th scope="row" className="px-4 py-2 text-left">
+                    Total
+                  </th>
+                  {colLabels.map((label, j) => (
+                    <td key={label} className="px-4 py-2 text-right tabular-nums">
+                      {formatCount(observed.reduce((sum, row) => sum + row[j], 0))}
                     </td>
                   ))}
-                  <td className="px-4 py-2 text-right tabular-nums">
-                    {numberFr.format(crosstab.total)}
-                  </td>
+                  <td className="px-4 py-2 text-right tabular-nums">{formatCount(total)}</td>
                 </tr>
               )}
             </tbody>

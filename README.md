@@ -20,7 +20,7 @@ stocké côté serveur.
 
 Un seul projet Vercel, un seul repo :
 
-- **Frontend** : Next.js 14 (App Router, TypeScript, Tailwind CSS) — dossier `src/`.
+- **Frontend** : Next.js 15 (App Router, React 19, TypeScript, Tailwind CSS) — dossier `src/`.
 - **Moteur statistique** : fonctions serverless Python (FastAPI) — dossier `api/`.
   En dev, uvicorn sert l'API sur le port 8000 et Next.js proxifie `/api/py/*`
   vers elle (voir `next.config.mjs`) ; en production Vercel exécute
@@ -54,22 +54,42 @@ Correspondance des rôles :
 | `org:member`  | Analyste             | import, analyses, export PDF |
 | `org:lecteur` | Lecteur seul         | import et analyses, **pas d'export PDF** |
 
-Journal d'audit : les connexions sont tracées nativement par Clerk
-(dashboard → Users/Sessions) ; chaque export PDF émet un événement
-`pdf_export` (horodatage, utilisateur, organisation, fichier, volumétrie —
-jamais les données) visible dans les logs Vercel de la fonction Python, et
-l'identité de l'exportateur figure en annexe du PDF.
+Un utilisateur sans organisation active est traité comme analyste. Pour que le
+rôle « lecteur seul » ne puisse pas être contourné en quittant l'organisation,
+rendez l'appartenance à une organisation obligatoire dans les réglages Clerk.
+
+## Sécurité
+
+- **Accès** : `src/middleware.ts` vérifie la session avant chaque page de `/app`
+  et chaque appel au moteur (`/api/py` → 401), et refuse l'export PDF au rôle
+  « lecteur seul » (403).
+- **Données confinées** : la politique de contenu (`src/lib/content-security.ts`)
+  fait refuser par le navigateur tout envoi vers un autre site que Statys, et
+  Clerk s'il est configuré. Un service tiers (mesure d'audience, barre d'outils
+  des aperçus Vercel…) doit y être ajouté explicitement pour fonctionner.
+- **Lecture des fichiers Excel** : SheetJS ne publie plus ses correctifs sur npm.
+  `xlsx` s'installe donc depuis `vendor/`, et `npm audit` ne le surveille pas.
+  Pour le mettre à jour, déposez-y la dernière version de
+  [cdn.sheetjs.com](https://cdn.sheetjs.com), puis
+  `npm install xlsx@file:vendor/xlsx-<version>.tgz`.
+- **Journal d'audit** : les connexions sont tracées nativement par Clerk
+  (dashboard → Users/Sessions) ; chaque export PDF écrit une ligne JSON
+  `pdf_export` dans les logs Vercel de la fonction Python. `user_id` et
+  `organization_id` y sont vérifiés par le serveur ; `exported_by` et
+  `organization` sont les libellés affichés dans le PDF ; s'y ajoutent la date,
+  le nom du fichier et la volumétrie, jamais les données.
 
 ## Lancement en local
 
-Prérequis : Node.js ≥ 18, Python ≥ 3.9.
+Prérequis : Node.js ≥ 22.12 et Python 3.12 (la version utilisée en production,
+voir `.python-version` ; `scipy` 1.13 ne fournit pas de paquet pour Python ≥ 3.13).
 
 ```bash
 # 1. Dépendances frontend
 npm install
 
 # 2. Dépendances Python (idéalement dans un venv)
-python3 -m venv .venv && source .venv/bin/activate
+python3.12 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 
 # 3. Variables d'environnement
@@ -84,16 +104,24 @@ L'application est disponible sur http://localhost:3000 (connexion avec
 `DEMO_EMAIL` / `DEMO_PASSWORD`), l'API Python sur
 http://localhost:8000/api/py/docs.
 
+L'export PDF ne demande aucune installation sur la plupart des Linux x86-64.
+Ailleurs (macOS, Windows, Linux sans `libxml2.so.2`), installez Pango comme
+l'indique la [documentation de WeasyPrint](https://doc.courtbouillon.org/weasyprint/stable/first_steps.html#installation).
+
 ## Tests
 
 ```bash
-npm test        # tests unitaires front (détection de types, parsing FR, qualité)
-npm run lint    # ESLint
+npm test             # import, préparation des analyses, rapport, accès
+npm run lint         # ESLint
+npm run typecheck    # TypeScript
 
-# tests du moteur statistique Python (cas connus, sélection des tests)
+# moteur statistique, API et rapport PDF
 pip install -r requirements-dev.txt
-cd api && python -m pytest test_stats.py -q
+cd api && python -m pytest -q
 ```
+
+GitHub Actions les rejoue à chaque push, ainsi que le build de production
+(`.github/workflows/verifications.yml`).
 
 ## Déploiement Vercel
 
@@ -112,24 +140,42 @@ Points de vigilance :
 - WeasyPrint s'appuie sur les bibliothèques natives Pango/HarfBuzz/Fontconfig,
   absentes du runtime Python serverless de Vercel. Une copie minimale (~15 Mo,
   build Amazon Linux 2023 / Python 3.12 assortie d'une police DejaVu) est
-  vendue dans `api/_vendor/weasyprint/` et chargée automatiquement par
-  `_report.py` quand elle est présente — voir les commentaires de
-  `_activate_vendored_native_libs()` pour le détail du mécanisme (préchargement
-  par chemin absolu + RUNPATH `$ORIGIN`, LD_LIBRARY_PATH étant inefficace une
-  fois le processus démarré). Si l'export échoue quand même, l'API répond une
-  503 explicite plutôt qu'un crash ASGI brut.
+  vendue dans `api/_vendor/weasyprint/` et chargée par `_report.py`, qui se
+  rabat sur celles du système si elle est inutilisable — voir
+  `_VENDOR_LIB_ENTRYPOINTS` pour le détail du mécanisme (préchargement par
+  chemin absolu + RUNPATH `$ORIGIN`, LD_LIBRARY_PATH étant inefficace une fois
+  le processus démarré). Si l'export échoue quand même, l'API répond une 503
+  explicite plutôt qu'un crash ASGI brut.
 
 ## Spécificités des fichiers français
 
 L'import gère automatiquement (avec correction manuelle possible) :
 
 - délimiteur CSV `;` (détection parmi `;`, `,`, tabulation, `|`) ;
-- encodage UTF-8 / Latin-1 (Windows-1252) ;
-- virgule décimale et milliers en espace (`1 234,56`) ;
-- dates `jj/mm/aaaa` ;
+- encodage UTF-8, UTF-16 ou Latin-1 (Windows-1252) ;
+- lignes de titre au-dessus de l'en-tête, ignorées et signalées ;
+- montants `1 234,56`, `1.234,56` ou `1,234.56`, avec ou sans unité (`FCFA`,
+  `€`, `%`). La virgule ou le point décimal est reconnu **colonne par colonne** ;
+  si rien ne permet de trancher (`950.000` : 950 000 ou 950 ?), la page Données
+  montre la lecture retenue et permet de l'inverser ;
+- dates `jj/mm/aaaa`, ISO et dates Excel, lues sans décalage de fuseau horaire ;
+- codes à zéros initiaux (`00123`) et numéros de compte longs, gardés comme
+  des identifiants et non comme des quantités ;
 - détection du type de chaque colonne (numérique / catégorielle / date / texte)
   avec conversion manuelle — ex. un code 0/1 détecté « numérique » peut être
   forcé en « catégorielle ».
+
+## Gros fichiers
+
+Vercel limite chaque requête à 4,5 Mo. En conséquence :
+
+- l'import retient au plus 500 000 lignes et le signale au-delà ;
+- les statistiques d'une variable quantitative portent toujours sur toutes les
+  lignes ;
+- un croisement trop lourd porte sur un échantillon tiré sur tout le fichier,
+  toujours le même pour un même fichier ; l'écran et le rapport l'indiquent ;
+- un rapport trop lourd est allégé, sinon refusé avec la marche à suivre ;
+  40 sections au plus.
 
 ## Rapport adapté au contexte bancaire ouest-africain (UEMOA)
 
@@ -171,10 +217,12 @@ Le formulaire d'export (onglet Rapport) propose des options adaptées aux
    Levene (+ Bartlett en complément si normalité), puis Student / Welch /
    Mann-Whitney / ANOVA / ANOVA de Welch / Kruskal-Wallis, taille d'effet
    systématique (d de Cohen, η², ε², corrélation bisériale de rang), KS à
-   deux échantillons en option. Qualitatif × qualitatif : contingence
-   (observés / attendus / résidus standardisés ajustés), Khi-deux avec
-   bascule automatique sur Fisher exact (2×2, attendu < 5), V de Cramér,
-   barres empilées/groupées.
+   deux échantillons en option. Si plus de deux groupes diffèrent, comparaisons
+   deux à deux : Tukey-Kramer, Games-Howell ou Dunn-Holm. Qualitatif ×
+   qualitatif : contingence (observés / attendus / résidus standardisés
+   ajustés), Khi-deux, V de Cramér, barres empilées/groupées ; si un effectif
+   attendu est inférieur à 5, Fisher exact (2×2) ou p-value simulée sur
+   9 999 tableaux (au-delà).
 4. ✅ **Phase 4** — Rapport PDF premium (WeasyPrint, rendu HTML/CSS → PDF) :
    page de garde brandée (établissement, titre, auteur, couleur d'accent),
    sommaire avec numéros de page, résumé exécutif, une section par analyse
@@ -182,8 +230,9 @@ Le formulaire d'export (onglet Rapport) propose des options adaptées aux
    côté navigateur, donc aucun moteur de rendu graphique dans la fonction
    serverless —, tableaux, interprétation automatique), méthodologie adaptée
    aux tests réellement utilisés, annexes de reproductibilité. Génération
-   asynchrone avec progression ; les analyses des onglets 2 et 3 sont
-   journalisées automatiquement et sélectionnables dans l'onglet 4.
+   asynchrone avec progression, qui continue quand on change d'onglet ; les
+   analyses des onglets 2 et 3 sont journalisées automatiquement, puis se
+   choisissent et s'ordonnent dans l'onglet 4.
 5. ✅ **Phase 5** — Couche SaaS multi-tenant via Clerk : organisations =
    banques, rôles admin/analyste/lecteur, invitations via le sélecteur
    d'organisation, localisation française, thème aligné ; repli « mode
@@ -197,3 +246,7 @@ Le formulaire d'export (onglet Rapport) propose des options adaptées aux
    (données chargées, compteur de sections du rapport), bandeau « étape
    suivante » après import, spinner de lecture, chargement paresseux de la
    librairie Excel (bundle initial allégé).
+7. ✅ **Phase 7** — Dates : nombre de lignes, moyenne, médiane ou somme par
+   jour, semaine, mois, trimestre ou année, avec recherche d'une tendance
+   (Mann-Kendall, pente de Sen) ; répartition d'une variable qualitative par
+   période ; délai en jours entre deux dates.

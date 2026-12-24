@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo } from "react";
 import { COLUMN_TYPE_LABELS, ColumnType } from "@/lib/dataset";
-import { computeQuality } from "@/lib/quality";
+import { formatCount, formatPercent, plural } from "@/lib/format";
+import { computeQuality, countUnreadable } from "@/lib/quality";
 import { useSession } from "@/lib/store";
 
 const TYPE_BADGE_STYLES: Record<ColumnType, string> = {
@@ -12,16 +12,14 @@ const TYPE_BADGE_STYLES: Record<ColumnType, string> = {
   text: "bg-slate-100 text-slate-600",
 };
 
-const numberFr = new Intl.NumberFormat("fr-FR");
-
 /**
  * Schéma des colonnes : type détecté + conversion manuelle (l'utilisateur peut
  * forcer un type, ex. un code 0/1 détecté « numérique » → « catégorielle »).
  */
 export function ColumnSchemaTable() {
   const { dataset, setColumnType } = useSession();
-  const report = useMemo(() => (dataset ? computeQuality(dataset) : null), [dataset]);
-  if (!dataset || !report) return null;
+  if (!dataset) return null;
+  const report = computeQuality(dataset);
 
   return (
     <section className="card overflow-hidden" aria-label="Schéma des colonnes">
@@ -35,22 +33,23 @@ export function ColumnSchemaTable() {
         <table className="w-full text-sm">
           <thead className="sticky top-0 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
             <tr>
-              <th scope="col" className="px-4 py-2 font-medium">Variable</th>
-              <th scope="col" className="px-4 py-2 font-medium">Type</th>
-              <th scope="col" className="px-4 py-2 text-right font-medium">Manquantes</th>
-              <th scope="col" className="px-4 py-2 text-right font-medium">Modalités</th>
+              <th scope="col" className="px-3 py-2 font-medium">Variable</th>
+              <th scope="col" className="px-3 py-2 font-medium">Type</th>
+              <th scope="col" className="px-3 py-2 text-right font-medium">Manquantes</th>
+              <th scope="col" className="px-3 py-2 text-right font-medium">Modalités</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
             {dataset.columns.map((col, i) => {
               const q = report.columns[i];
+              const unreadable = countUnreadable(dataset, i);
               const overridden = col.type !== col.detectedType;
               return (
                 <tr key={col.name} className="hover:bg-slate-50">
-                  <td className="max-w-[180px] truncate px-4 py-2 font-medium text-navy-950" title={col.name}>
+                  <td className="max-w-[200px] truncate px-3 py-2 font-medium text-navy-950" title={col.name}>
                     {col.name}
                   </td>
-                  <td className="px-4 py-2">
+                  <td className="px-3 py-2">
                     <div className="flex items-center gap-2">
                       <select
                         aria-label={`Type de la variable ${col.name}`}
@@ -74,20 +73,30 @@ export function ColumnSchemaTable() {
                       )}
                     </div>
                   </td>
-                  <td className="px-4 py-2 text-right tabular-nums text-slate-600">
-                    {q.missing > 0 ? (
+                  <td className="px-3 py-2 text-right tabular-nums text-slate-600">
+                    {q.missing > 0 && (
                       <span className={q.missingPct > 20 ? "font-medium text-red-600" : ""}>
-                        {numberFr.format(q.missing)}{" "}
+                        {formatCount(q.missing)}{" "}
                         <span className="text-xs text-slate-500">
-                          ({q.missingPct.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %)
+                          ({formatPercent(q.missingPct)})
                         </span>
                       </span>
-                    ) : (
+                    )}
+                    {q.missing === 0 && unreadable === 0 && (
                       <span className="text-slate-300">—</span>
                     )}
+                    {unreadable > 0 && (
+                      <div
+                        className="text-xs text-red-600"
+                        title="Valeurs qui ne correspondent pas au type de la colonne : elles sont exclues des calculs."
+                      >
+                        {q.missing > 0 && "+ "}
+                        {plural(unreadable, "illisible")}
+                      </div>
+                    )}
                   </td>
-                  <td className="px-4 py-2 text-right tabular-nums text-slate-600">
-                    {numberFr.format(q.distinct)}
+                  <td className="px-3 py-2 text-right tabular-nums text-slate-600">
+                    {formatCount(q.distinct)}
                   </td>
                 </tr>
               );

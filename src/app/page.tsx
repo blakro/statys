@@ -1,3 +1,4 @@
+import type { ReactElement } from "react";
 import Link from "next/link";
 
 /**
@@ -25,7 +26,7 @@ const LogoMark = ({ size = 36 }: { size?: number }) => (
 );
 
 /** Icônes des cartes confidentialité, colorées par carte. */
-const ICONS: Record<string, JSX.Element> = {
+const ICONS: Record<string, ReactElement> = {
   navigateur: (
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <rect x="3" y="4" width="18" height="14" rx="2" stroke="currentColor" strokeWidth="2" />
@@ -84,19 +85,19 @@ const FEATURES = [
     step: "1",
     accent: "bg-[#f0b429] text-navy-950",
     title: "Import aux conventions locales",
-    body: "CSV « ; », virgule décimale, dates jj/mm/aaaa, encodage Latin-1 des vieux exports de core banking : le fichier est lu correctement du premier coup, types détectés et corrigeables.",
+    body: "CSV « ; » ou Excel, virgule décimale, dates jj/mm/aaaa, encodage Latin-1 des vieux exports de core banking : les types sont détectés et corrigeables, et une écriture ambiguë comme 950.000 vous est signalée.",
   },
   {
     step: "2",
     accent: "bg-emerald-400 text-navy-950",
     title: "Analyses univariées",
-    body: "Histogramme, boxplot, QQ-plot, tableau complet de statistiques descriptives et test de normalité à sélection automatique — Shapiro-Wilk ou D'Agostino-Pearson selon l'effectif.",
+    body: "Histogramme, boîte à moustaches, QQ-plot, statistiques descriptives et test de normalité adapté à l'effectif ; fréquences des variables qualitatives ; évolution et tendance des dates, du jour à l'année.",
   },
   {
     step: "3",
     accent: "bg-sky-400 text-navy-950",
     title: "Analyses bivariées",
-    body: "Corrélations avec intervalles de confiance, comparaisons de groupes avec arbre de décision statistique (Student, Welch, Mann-Whitney, ANOVA, Kruskal-Wallis…), tableaux croisés avec Khi-deux ou Fisher exact.",
+    body: "Corrélations avec intervalles de confiance, comparaisons de groupes avec le test qui convient (Student, Welch, ANOVA, Kruskal-Wallis…) puis deux à deux, tableaux croisés avec Khi-deux ou Fisher exact, montants dans le temps et délais entre deux dates.",
   },
   {
     step: "4",

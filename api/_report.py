@@ -11,26 +11,33 @@ exécutif, une section par analyse (graphique + tableau + interprétation),
 méthodologie (tests utilisés et pourquoi), annexes.
 
 L'API reste sans état : le PDF est renvoyé dans la réponse, rien n'est écrit
-sur disque. Un événement d'audit minimal (horodatage, volumétrie — jamais les
-données) est émis sur stdout.
+sur disque.
 """
 
 from __future__ import annotations
 
 import base64
 import datetime
-import json
 import os
 import pathlib
 import re
-import sys
+import tempfile
 
 from jinja2 import Environment, BaseLoader, select_autoescape
+
+try:
+    from api._format import decimal
+    from api._stats import UnusableData
+except ImportError:  # Exécution comme module isolé (fonction serverless Vercel).
+    from _format import decimal
+    from _stats import UnusableData
 
 MAX_SECTIONS = 40
 MAX_IMAGES_PER_SECTION = 4
 MAX_IMAGE_BYTES = 2_000_000
 MAX_TABLE_ROWS = 100
+#: Jusqu'à cette taille, un tableau change de page en entier plutôt que d'être coupé.
+MAX_UNSPLIT_ROWS = 20
 
 DATA_URI_RE = re.compile(r"^data:image/(png|jpeg);base64,([A-Za-z0-9+/=\s]+)$")
 
@@ -94,6 +101,19 @@ METHODOLOGY: dict[str, dict[str, str]] = {
             "barres trié par fréquence décroissante au-delà."
         ),
     },
+    "time-series": {
+        "title": "Évolution dans le temps",
+        "body": (
+            "Les dates sont regroupées en périodes consécutives (jour, semaine, mois, trimestre ou "
+            "année), y compris celles sans observation ; les dates conventionnelles, antérieures à "
+            "1901 ou postérieures à 2099, sont écartées. La présence d'une tendance à la hausse ou à la "
+            "baisse est testée par Mann-Kendall, qui compare toutes les périodes deux à deux sans "
+            "supposer une évolution linéaire ; son ampleur est la pente de Sen, médiane des variations "
+            "par période, peu sensible à une période exceptionnelle. Ce test suppose les périodes "
+            "indépendantes : une forte saisonnalité, ou une première ou dernière période incomplète, "
+            "invitent à la prudence."
+        ),
+    },
     "bivariate-nn": {
         "title": "Corrélation entre deux variables quantitatives",
         "body": (
@@ -115,17 +135,23 @@ METHODOLOGY: dict[str, dict[str, str]] = {
             "lorsque toutes les distributions sont normales). Deux groupes : t de Student si "
             "normalité et variances homogènes, t de Welch si normalité sans homogénéité, "
             "Mann-Whitney sinon. Plus de deux groupes : ANOVA à un facteur, ANOVA de Welch, ou "
-            "Kruskal-Wallis selon les mêmes conditions. Une taille d'effet est systématiquement "
-            "rapportée (d de Cohen, êta carré, epsilon carré ou corrélation bisériale de rang) : "
-            "une p-value seule ne mesure pas l'ampleur d'un écart."
+            "Kruskal-Wallis selon les mêmes conditions. Quand ce test conclut à une différence, "
+            "les groupes sont comparés deux à deux par une méthode qui tient compte du nombre de "
+            "comparaisons : Tukey-Kramer après une ANOVA, Games-Howell après une ANOVA de Welch, "
+            "Dunn avec correction de Holm après un Kruskal-Wallis. Une taille d'effet est "
+            "systématiquement rapportée, car une p-value seule ne mesure pas l'ampleur d'un écart : "
+            "d de Cohen, êta carré, epsilon carré, soit (H − k + 1) / (n − k), ou corrélation "
+            "bisériale de rang. Entre deux groupes, son signe est positif quand le premier domine."
         ),
     },
     "bivariate-cc": {
         "title": "Association entre deux variables qualitatives",
         "body": (
             "L'indépendance est testée par le Khi-deux (avec correction de Yates pour les tableaux "
-            "2×2). Lorsque le tableau est 2×2 et qu'au moins un effectif attendu est inférieur à 5, "
-            "le test exact de Fisher est appliqué à la place, le Khi-deux n'étant plus valide. "
+            "2×2). Lorsqu'au moins un effectif attendu est inférieur à 5, l'approximation du Khi-deux "
+            "n'est plus fiable : le test exact de Fisher la remplace pour un tableau 2×2 ; au-delà, la "
+            "p-value est estimée en comparant le tableau observé à 9 999 tableaux simulés de mêmes "
+            "totaux, où les deux variables sont indépendantes. "
             "Le V de Cramér quantifie l'intensité de l'association ; les résidus standardisés "
             "ajustés (Haberman) identifient les combinaisons de modalités qui la portent "
             "(|résidu| > 2 ≈ écart significatif à l'indépendance)."
@@ -193,13 +219,14 @@ TEMPLATE = """<!DOCTYPE html>
   /* ---- Sections d'analyse ---- */
   .interpretation { background: #f0f4fa; border-left: 3pt solid {{ branding.accent_color }}; padding: 3mm 4mm; margin: 4mm 0; page-break-inside: avoid; }
   .interpretation .label { font-size: 7.5pt; text-transform: uppercase; letter-spacing: 0.1em; color: #416cae; margin-bottom: 1mm; }
-  figure { margin: 4mm 0; page-break-inside: avoid; text-align: center; }
-  figure img { max-width: 100%; max-height: 95mm; }
+  figure { margin: 3mm 0; page-break-inside: avoid; text-align: center; }
+  figure img { max-width: 100%; max-height: 150mm; }
   figcaption { font-size: 8pt; color: #64748b; margin-top: 1mm; }
 
-  table { width: 100%; border-collapse: collapse; margin: 3mm 0 5mm 0; font-size: 8.5pt; page-break-inside: auto; }
-  th { background: #f1f5f9; color: #334155; text-align: left; font-weight: 600; padding: 1.8mm 2.5mm; border-bottom: 1pt solid #cbd5e1; }
-  td { padding: 1.6mm 2.5mm; border-bottom: 0.5pt solid #e2e8f0; }
+  .unsplit { page-break-inside: avoid; }
+  table { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm 0; font-size: 8.5pt; line-height: 1.35; page-break-inside: auto; }
+  th { background: #f1f5f9; color: #334155; text-align: left; font-weight: 600; padding: 1.3mm 2.5mm; border-bottom: 1pt solid #cbd5e1; }
+  td { padding: 1.05mm 2.5mm; border-bottom: 0.5pt solid #e2e8f0; }
   td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   tr { page-break-inside: avoid; }
 
@@ -224,7 +251,7 @@ TEMPLATE = """<!DOCTYPE html>
   <div class="meta">
     {% if branding.author %}<div>Préparé par : {{ branding.author }}</div>{% endif %}
     <div>{% if context.location %}{{ context.location }}, le {% endif %}{{ generated_date }}</div>
-    <div>Source : {{ context.file_name }} — {{ context.row_count }} lignes, {{ context.column_count }} colonnes</div>
+    <div>Source : {{ context.file_name }} — {{ context.row_count|plural("ligne") }}, {{ context.column_count|plural("colonne") }}</div>
     {% if currency %}<div>Devise : {{ currency.label }} — {{ currency.name }}</div>{% endif %}
     <div class="confidential">Document confidentiel — secret bancaire (UEMOA / BCEAO)</div>
   </div>
@@ -247,7 +274,7 @@ TEMPLATE = """<!DOCTYPE html>
   {% if context.exec_note %}<p>{{ context.exec_note }}</p>{% endif %}
   <p>Ce rapport présente {{ sections|length }} analyse{{ "s" if sections|length > 1 else "" }}
   réalisée{{ "s" if sections|length > 1 else "" }} sur le jeu de données
-  « {{ context.file_name }} » ({{ context.row_count }} lignes). Les tests statistiques ont été
+  {{ "« " ~ context.file_name ~ " »" }} ({{ context.row_count|plural("ligne") }}). Les tests statistiques ont été
   sélectionnés automatiquement selon les conditions vérifiées sur les données (normalité,
   homogénéité des variances, effectifs attendus) — le détail figure en méthodologie.</p>
   <ul>
@@ -274,6 +301,7 @@ TEMPLATE = """<!DOCTYPE html>
   </figure>
   {% endfor %}
   {% for t in s.tables %}
+  <div{% if t.rows|length <= max_unsplit_rows %} class="unsplit"{% endif %}>
   {% if t.title %}<h3>{{ t.title }}</h3>{% endif %}
   <table>
     <thead>
@@ -285,6 +313,7 @@ TEMPLATE = """<!DOCTYPE html>
       {% endfor %}
     </tbody>
   </table>
+  </div>
   {% endfor %}
 </div>
 {% endfor %}
@@ -311,7 +340,7 @@ TEMPLATE = """<!DOCTYPE html>
     <thead><tr><th>Paramètre</th><th class="num">Valeur</th></tr></thead>
     <tbody>
       <tr><td>Fichier source</td><td class="num">{{ context.file_name }}</td></tr>
-      <tr><td>Lignes</td><td class="num">{{ context.row_count }}</td></tr>
+      <tr><td>Lignes</td><td class="num">{{ context.row_count|decimal(0) }}</td></tr>
       <tr><td>Colonnes</td><td class="num">{{ context.column_count }}</td></tr>
       {% if context.import_options %}<tr><td>Options d'import</td><td class="num">{{ context.import_options }}</td></tr>{% endif %}
       {% if currency %}<tr><td>Devise</td><td class="num">{{ currency.label }} — {{ currency.name }}</td></tr>{% endif %}
@@ -342,25 +371,27 @@ TEMPLATE = """<!DOCTYPE html>
 def _validate_image(data_uri: str) -> None:
     m = DATA_URI_RE.match(data_uri)
     if not m:
-        raise ValueError("image invalide : seuls les data URI PNG/JPEG sont acceptés")
+        raise UnusableData("Une image du rapport n'est pas au format PNG ou JPEG.")
     approx_bytes = len(m.group(2)) * 3 // 4
     if approx_bytes > MAX_IMAGE_BYTES:
-        raise ValueError("image trop volumineuse (2 Mo max)")
-    # Vérifie que le base64 est décodable.
-    base64.b64decode(m.group(2), validate=False)
+        raise UnusableData("Une image du rapport dépasse 2 Mo.")
+    try:
+        base64.b64decode(m.group(2))
+    except ValueError as e:
+        raise UnusableData("Une image du rapport est illisible.") from e
 
 
 def build_report_html(payload: dict) -> str:
     """Valide le payload et rend le HTML complet du rapport."""
     sections = payload.get("sections") or []
     if not sections:
-        raise ValueError("aucune section : effectuez au moins une analyse avant l'export")
+        raise UnusableData("Le rapport ne contient aucune analyse.")
     if len(sections) > MAX_SECTIONS:
-        raise ValueError(f"trop de sections ({len(sections)} > {MAX_SECTIONS})")
+        raise UnusableData(f"Le rapport accepte {MAX_SECTIONS} analyses au plus ({len(sections)} sélectionnées).")
     for s in sections:
         images = s.get("images") or []
         if len(images) > MAX_IMAGES_PER_SECTION:
-            raise ValueError("trop d'images dans une section")
+            raise UnusableData(f"Une analyse du rapport contient plus de {MAX_IMAGES_PER_SECTION} graphiques.")
         for img in images:
             _validate_image(img["data_uri"])
         for t in s.get("tables") or []:
@@ -375,8 +406,8 @@ def build_report_html(payload: dict) -> str:
 
     import scipy
 
-    now = datetime.date.today()
-    generated_date = f"{now.day} {MONTHS_FR[now.month - 1]} {now.year}"
+    day = (payload.get("context") or {}).get("generated_on") or datetime.date.today()
+    generated_date = f"{day.day}{'er' if day.day == 1 else ''} {MONTHS_FR[day.month - 1]} {day.year}"
 
     branding = payload.get("branding") or {}
     # Devise : défaut FCFA (contexte UEMOA). « none » = choix explicite d'aucune
@@ -398,8 +429,8 @@ def build_report_html(payload: dict) -> str:
 
     from markupsafe import Markup
 
-    env = Environment(loader=BaseLoader(), autoescape=select_autoescape(["html"]))
-    env.filters["currency"] = format_currency
+    env = Environment(loader=BaseLoader(), autoescape=select_autoescape(["html"]), finalize=_non_breaking)
+    env.filters |= {"currency": format_currency, "decimal": decimal, "plural": _plural}
     template = env.from_string(TEMPLATE)
     return template.render(
         branding=branding,
@@ -411,8 +442,22 @@ def build_report_html(payload: dict) -> str:
         sections=sections,
         methodology=methodology,
         generated_date=generated_date,
+        max_unsplit_rows=MAX_UNSPLIT_ROWS,
         versions={"python": platform.python_version(), "scipy": scipy.__version__},
     )
+
+
+def _plural(count: int, noun: str) -> str:
+    """« 1 ligne », « 12 345 lignes »."""
+    return f"{decimal(count, 0)} {noun}{'s' if count > 1 else ''}"
+
+
+def _non_breaking(value: object) -> object:
+    """Espaces insécables : ni guillemet, ni deux-points, ni « = » seuls au bout d'une ligne."""
+    if type(value) is not str:  # nombre, ou balisage déjà sûr
+        return value
+    text = re.sub(r" (?=[»:;!?])", "\u00a0", value.replace("« ", "«\u00a0"))
+    return re.sub(r" ([=<]) ", "\u00a0\\1\u00a0", text)
 
 
 def _safe_color(value: str | None) -> str:
@@ -438,9 +483,8 @@ class PdfEngineUnavailable(RuntimeError):
 #: Pango/Cairo et leurs dépendances ne sont pas fournies par le runtime Python
 #: serverless de Vercel (voir README, section « Déploiement Vercel »). Une
 #: copie minimale (Pango, HarfBuzz, Fontconfig, Freetype... + police DejaVu)
-#: est vendue ici en secours, activée systématiquement quand elle est présente
-#: (voir render_pdf : mélanger ces bibliothèques avec une éventuelle version
-#: système déjà chargée provoquerait un conflit d'ABI).
+#: est vendue ici, et préférée à celle du système (voir render_pdf : mélanger
+#: les deux provoquerait un conflit d'ABI).
 _VENDOR_DIR = pathlib.Path(__file__).parent / "_vendor" / "weasyprint"
 
 
@@ -455,44 +499,48 @@ _VENDOR_DIR = pathlib.Path(__file__).parent / "_vendor" / "weasyprint"
 #: Les .so vendus ont chacun un RUNPATH=$ORIGIN (patchelf, lors de la
 #: préparation du vendor) : leurs propres dépendances transitives (glib,
 #: freetype, harfbuzz — y compris la paire circulaire freetype↔harfbuzz) se
-#: résolvent donc automatiquement dans ce même dossier, sans dépendre de
-#: l'ordre de chargement ni des bibliothèques déjà présentes sur le système.
+#: résolvent donc automatiquement dans ce même dossier. La première dépend de
+#: toutes les autres (sauf harfbuzz-subset) : si une seule est inutilisable
+#: ici, rien n'est chargé et la copie du système peut servir à la place.
 _VENDOR_LIB_ENTRYPOINTS = (
+    "libpangoft2-1.0.so.0",
     "libgobject-2.0.so.0",
     "libpango-1.0.so.0",
     "libharfbuzz.so.0",
     "libharfbuzz-subset.so.0",
     "libfontconfig.so.1",
-    "libpangoft2-1.0.so.0",
 )
 
 
 def _activate_vendored_native_libs() -> None:
-    lib_dir = _VENDOR_DIR / "lib"
-    if not lib_dir.is_dir():
-        return
-
     import ctypes
 
-    for name in _VENDOR_LIB_ENTRYPOINTS:
-        path = lib_dir / name
-        if path.is_file():
-            ctypes.CDLL(str(path))
+    try:
+        for name in _VENDOR_LIB_ENTRYPOINTS:
+            ctypes.CDLL(str(_VENDOR_DIR / "lib" / name))
+    except OSError:
+        # macOS, Windows, Linux sans libxml2.so.2 : WeasyPrint cherchera les
+        # bibliothèques du système.
+        pass
 
-    fontconfig_conf = pathlib.Path("/tmp/statys-fonts.conf")
+
+def _use_vendored_font() -> None:
+    """Même police partout, donc même mise en page."""
+    tmp = pathlib.Path(tempfile.gettempdir())
+    fontconfig_conf = tmp / "statys-fonts.conf"
     fontconfig_conf.write_text(
         '<?xml version="1.0"?>\n'
         '<!DOCTYPE fontconfig SYSTEM "fonts.dtd">\n'
         "<fontconfig>\n"
         f'  <dir>{_VENDOR_DIR / "fonts" / "dejavu-sans-fonts"}</dir>\n'
-        '  <cachedir>/tmp/statys-fontconfig-cache</cachedir>\n'
+        f'  <cachedir>{tmp / "statys-fontconfig-cache"}</cachedir>\n'
         "</fontconfig>\n"
     )
     os.environ["FONTCONFIG_FILE"] = str(fontconfig_conf)
 
 
 def render_pdf(payload: dict) -> bytes:
-    """Rend le rapport en PDF. Émet un événement d'audit minimal sur stdout."""
+    """Rend le rapport en PDF."""
     html = build_report_html(payload)
 
     try:
@@ -501,41 +549,14 @@ def render_pdf(payload: dict) -> bytes:
         # dans le processus, charger ensuite une version vendue en parallèle
         # provoquerait un conflit d'ABI entre les deux copies.
         _activate_vendored_native_libs()
+        _use_vendored_font()
 
         from weasyprint import HTML  # import différé : dépendance native lourde
 
-        pdf = HTML(string=html).write_pdf()
+        return HTML(string=html).write_pdf()
     except OSError as e:
-        # Bibliothèques natives (Pango/Cairo) absentes de l'environnement serverless.
-        print(
-            json.dumps(
-                {
-                    "event": "pdf_export_failed",
-                    "at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-                    "reason": str(e),
-                },
-                ensure_ascii=False,
-            ),
-            file=sys.stderr,
-        )
+        # Ni la copie embarquée ni celle du système ne sont utilisables.
         raise PdfEngineUnavailable(
             "Le moteur de génération PDF est indisponible sur cet environnement "
             "(dépendance native manquante)."
         ) from e
-
-    print(
-        json.dumps(
-            {
-                "event": "pdf_export",
-                "at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-                "sections": len(payload.get("sections") or []),
-                "file_name": (payload.get("context") or {}).get("file_name"),
-                "exported_by": (payload.get("context") or {}).get("exported_by"),
-                "organization": (payload.get("context") or {}).get("organization"),
-                "bytes": len(pdf),
-            },
-            ensure_ascii=False,
-        ),
-        file=sys.stderr,
-    )
-    return pdf
