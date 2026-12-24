@@ -15,6 +15,7 @@ import type { Figure } from "./plotly";
 export type ReportKind =
   | "univariate-numeric"
   | "univariate-categorical"
+  | "time-series"
   | "bivariate-nn"
   | "bivariate-cn"
   | "bivariate-cc"
@@ -23,6 +24,7 @@ export type ReportKind =
 export const REPORT_KIND_LABELS: Record<ReportKind, string> = {
   "univariate-numeric": "Univariée — quantitative",
   "univariate-categorical": "Univariée — qualitative",
+  "time-series": "Évolution dans le temps",
   "bivariate-nn": "Bivariée — corrélation",
   "bivariate-cn": "Bivariée — comparaison de groupes",
   "bivariate-cc": "Bivariée — tableau croisé",
@@ -38,8 +40,8 @@ export interface ReportTableSpec {
   totalRows?: number;
 }
 
-/** Au-delà, un tableau ne tiendrait plus sur la page. */
-const MAX_PDF_ROWS = 30;
+/** Au-delà, un tableau ne tiendrait plus sur la page. Trois années de mois y tiennent. */
+const MAX_PDF_ROWS = 36;
 const MAX_PDF_COLUMNS = 13;
 
 /** Raccourcit un tableau pour le PDF ; son titre dit ce qui n'y figure pas. */

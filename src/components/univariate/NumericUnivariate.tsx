@@ -66,27 +66,49 @@ function describeStats({ n, central, dispersion, position, outliers }: NumericSt
   ];
 }
 
-/** Analyse univariée d'une variable quantitative. */
+/** Analyse univariée d'une variable quantitative du fichier. */
 export function NumericUnivariate({ dataset, columnName }: { dataset: Dataset; columnName: string }) {
   const values = useMemo(() => numericValues(dataset, columnName), [dataset, columnName]);
+  const variables = useMemo(() => [columnName], [columnName]);
+  return (
+    <NumericSeries
+      name={columnName}
+      values={values}
+      variables={variables}
+      cacheKey={analysisKey(dataset, columnName)}
+    />
+  );
+}
+
+/** Analyse d'une série de nombres : une variable du fichier, ou une grandeur qui en est déduite. */
+export function NumericSeries({
+  name,
+  values,
+  variables,
+  cacheKey,
+}: {
+  name: string;
+  /** Une valeur par ligne du fichier, null si elle manque. */
+  values: (number | null)[];
+  /** Colonnes dont la série dépend ; tableau mémorisé. */
+  variables: string[];
+  cacheKey: string;
+}) {
   const present = useMemo(() => values.filter((v): v is number => v !== null), [values]);
 
-  const run = useCallback(
-    () => fetchUnivariateNumeric(values, analysisKey(dataset, columnName)),
-    [dataset, columnName, values]
-  );
+  const run = useCallback(() => fetchUnivariateNumeric(values, cacheKey), [values, cacheKey]);
   const { result, failure, retry } = useAnalysis(run);
 
   const [bins, setBins] = useState(30);
   const [jitter, setJitter] = useState(false);
 
   const histogram = useMemo(
-    () => histogramFigure(columnName, present, bins),
-    [columnName, present, bins]
+    () => histogramFigure(name, present, bins),
+    [name, present, bins]
   );
   const box = useMemo(
-    () => (present.length > 0 ? boxFigure(columnName, boxStats(present)) : null),
-    [columnName, present]
+    () => (present.length > 0 ? boxFigure(name, boxStats(present)) : null),
+    [name, present]
   );
   const qq = useMemo(
     () =>
@@ -99,20 +121,20 @@ export function NumericUnivariate({ dataset, columnName }: { dataset: Dataset; c
   const sequence = useMemo(
     () =>
       sequenceFigure(
-        columnName,
+        name,
         spread === 0 ? present : present.map((v) => v + (Math.random() - 0.5) * 0.1 * spread)
       ),
-    [columnName, present, spread]
+    [name, present, spread]
   );
 
   const section = useMemo(() => {
     if (!result || !box) return null;
     const { stats, normality } = result;
     return {
-      id: `uni-num:${columnName}`,
+      id: `uni-num:${variables.join("|")}`,
       kind: "univariate-numeric" as const,
-      variables: [columnName],
-      title: `Analyse univariée — ${columnName}`,
+      variables,
+      title: `Analyse univariée — ${name}`,
       subtitle:
         `Variable quantitative — ${plural(stats.n, "valeur analysée", "valeurs analysées")}` +
         (result.excluded > 0 ? `, ${plural(result.excluded, "exclue")}` : ""),
@@ -144,7 +166,7 @@ export function NumericUnivariate({ dataset, columnName }: { dataset: Dataset; c
           : []),
       ],
     };
-  }, [result, columnName, histogram, box, qq]);
+  }, [result, name, variables, histogram, box, qq]);
   useReportEntry(section);
 
   if (failure) return <ErrorNotice failure={failure} onRetry={retry} />;
@@ -188,7 +210,7 @@ export function NumericUnivariate({ dataset, columnName }: { dataset: Dataset; c
       </div>
 
       <div className="grid gap-6 xl:grid-cols-2">
-        <FigureCard figure={histogram} ariaLabel={`Histogramme de ${columnName}`} className="h-64">
+        <FigureCard figure={histogram} ariaLabel={`Histogramme de ${name}`} className="h-64">
           <label className="mb-1 flex items-center gap-2 text-xs text-slate-500">
             Classes : <span className="font-medium tabular-nums">{bins}</span>
             <input
@@ -207,13 +229,13 @@ export function NumericUnivariate({ dataset, columnName }: { dataset: Dataset; c
         {box && (
           <FigureCard
             figure={box}
-            ariaLabel={`Boîte à moustaches de ${columnName}`}
+            ariaLabel={`Boîte à moustaches de ${name}`}
             className="h-72"
           />
         )}
 
         {qq ? (
-          <FigureCard figure={qq} ariaLabel={`QQ-plot de ${columnName}`} className="h-72" />
+          <FigureCard figure={qq} ariaLabel={`QQ-plot de ${name}`} className="h-72" />
         ) : (
           <div className="card p-4 text-sm text-slate-500">
             Échantillon trop petit pour un QQ-plot.
@@ -222,7 +244,7 @@ export function NumericUnivariate({ dataset, columnName }: { dataset: Dataset; c
 
         <FigureCard
           figure={sequence}
-          ariaLabel={`Valeurs de ${columnName} dans l'ordre du fichier`}
+          ariaLabel={`Valeurs de ${name} dans l'ordre du fichier`}
           className="h-64"
         >
           <label className="mb-1 flex items-center gap-2 text-xs text-slate-500">

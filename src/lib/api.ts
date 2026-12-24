@@ -299,6 +299,33 @@ export function fetchCorrelationMatrix(
 }
 
 // ---------------------------------------------------------------------------
+// Évolution dans le temps
+// ---------------------------------------------------------------------------
+
+export interface TrendResult {
+  /** null : trop peu de périodes, ou toutes égales. */
+  test: {
+    name: string;
+    tau: number;
+    pvalue: number;
+    significant: boolean;
+    /** Pente de Sen : variation médiane d'une période à la suivante. */
+    slope: number;
+    slope_ci95: [number, number];
+    intercept: number;
+  } | null;
+  interpretation: string;
+}
+
+/** Tendance d'une grandeur déjà agrégée par période : aucune ligne du fichier n'est envoyée. */
+export function fetchTrend(
+  series: { measure: string; unit: string; periods: string[]; values: (number | null)[] },
+  cacheKey: string
+): Promise<TrendResult> {
+  return cached(`trend:${cacheKey}`, () => postJson("/api/py/trend", series));
+}
+
+// ---------------------------------------------------------------------------
 // Rapport PDF
 // ---------------------------------------------------------------------------
 

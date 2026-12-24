@@ -4,7 +4,7 @@
  */
 
 import type { LayoutAxis } from "plotly.js";
-import { formatCoefficient, formatCount, formatPEquals } from "./format";
+import { formatCoefficient, formatCount, formatNumber, formatPEquals } from "./format";
 import { BoxStats } from "./numbers";
 import { downsample, Figure } from "./plotly";
 
@@ -29,9 +29,14 @@ const MAX_OUTLIERS_SHOWN = 2000;
 const MAX_LABEL_LENGTH = 28;
 /** Largeur d'une ligne de libellé sous une barre ou une boîte. */
 const MAX_LINE_LENGTH = 12;
+/** Au-delà, le titre d'un axe vertical dépasserait du plus petit des graphiques. */
+const MAX_VERTICAL_TITLE = 34;
 
-const shorten = (label: string) =>
-  label.length > MAX_LABEL_LENGTH ? `${label.slice(0, MAX_LABEL_LENGTH - 1)}…` : label;
+const cut = (text: string, max: number) =>
+  text.length > max ? `${text.slice(0, max - 1)}…` : text;
+const shorten = (label: string) => cut(label, MAX_LABEL_LENGTH);
+/** Titre d'un axe vertical portant le nom d'une variable. */
+const verticalTitle = (name: string) => ({ text: cut(name, MAX_VERTICAL_TITLE) });
 
 /** Coupe un libellé en deux lignes au plus : il tient sous sa barre sans être incliné. */
 function wrap(label: string): string {
@@ -132,7 +137,7 @@ export function groupedBoxFigure(
         categoricalName,
         groups.map((g) => g.label)
       ),
-      yaxis: { title: { text: numericName } },
+      yaxis: { title: verticalTitle(numericName) },
     },
   };
 }
@@ -198,7 +203,7 @@ export function regressionFigure(
       { ...points, name: "Observations" },
       { ...regression, name: lineName, range }
     ),
-    layout: { xaxis: { title: { text: xName } }, yaxis: { title: { text: yName } } },
+    layout: { xaxis: { title: { text: xName } }, yaxis: { title: verticalTitle(yName) } },
   };
 }
 
@@ -217,7 +222,77 @@ export function sequenceFigure(name: string, values: number[]): Figure {
     ],
     layout: {
       xaxis: { title: { text: "Rang de la ligne" } },
-      yaxis: { title: { text: name } },
+      yaxis: { title: verticalTitle(name) },
+    },
+  };
+}
+
+/** Une période nommée toutes les 1, 2, 3… : au plus une douzaine, pour qu'elles restent lisibles. */
+const TICK_STEPS = [1, 2, 3, 4, 6, 12, 24, 52];
+const MAX_TICKS = 12;
+
+/**
+ * Évolution par période : barres pour ce qui se cumule (effectif, somme), points
+ * reliés pour une moyenne ou une médiane, avec une rupture aux périodes sans valeur.
+ */
+export function timeFigure({
+  title,
+  dateName,
+  measure,
+  periods,
+  values,
+  additive,
+  trend,
+}: {
+  title: string;
+  dateName: string;
+  measure: string;
+  /** Libellés de périodes consécutives. */
+  periods: string[];
+  values: (number | null)[];
+  additive: boolean;
+  trend: { slope: number; intercept: number; name: string } | null;
+}): Figure {
+  const step = TICK_STEPS.find((s) => periods.length / s <= MAX_TICKS) ?? periods.length;
+  return {
+    title,
+    data: [
+      {
+        x: periods,
+        y: values,
+        name: measure,
+        ...(additive
+          ? { type: "bar", marker: { color: MAIN } }
+          : {
+              type: "scatter",
+              mode: "lines+markers",
+              line: { color: MAIN, width: 2 },
+              marker: { color: MAIN, size: 7 },
+            }),
+        customdata: values.map(formatNumber),
+        hovertemplate: "%{x} : %{customdata}<extra></extra>",
+      },
+      ...(trend
+        ? [
+            {
+              x: periods,
+              y: periods.map((_, i) => trend.intercept + trend.slope * i),
+              type: "scatter",
+              mode: "lines",
+              name: trend.name,
+              line: { color: ACCENT, width: 2 },
+              hoverinfo: "skip",
+            },
+          ]
+        : []),
+    ],
+    layout: {
+      xaxis: horizontalCategories(
+        dateName,
+        periods.filter((_, i) => i % step === 0)
+      ),
+      yaxis: { title: verticalTitle(measure) },
+      bargap: 0.15,
     },
   };
 }

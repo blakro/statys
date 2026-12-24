@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { analysisKey, Dataset } from "@/lib/dataset";
-import { buildCrosstab, MAX_CROSS_MODALITIES } from "@/lib/bivariate-prep";
+import { buildCrosstab, Crosstab, MAX_CROSS_MODALITIES } from "@/lib/bivariate-prep";
 import { fetchCategoricalCategorical } from "@/lib/api";
 import { crossFigure, CrossMode } from "@/lib/figures";
 import {
@@ -38,7 +38,7 @@ const TABLE_VIEWS = [
 ] as const;
 type TableView = (typeof TABLE_VIEWS)[number][0];
 
-/** Qualitatif × qualitatif : contingence, Khi-deux / Fisher, V de Cramér, résidus. */
+/** Croisement de deux variables qualitatives du fichier. */
 export function CategoricalCategorical({
   dataset,
   xName,
@@ -49,22 +49,49 @@ export function CategoricalCategorical({
   yName: string;
 }) {
   const crosstab = useMemo(() => buildCrosstab(dataset, xName, yName), [dataset, xName, yName]);
+  const variables = useMemo(() => [xName, yName], [xName, yName]);
+  return (
+    <CrosstabAnalysis
+      crosstab={crosstab}
+      xName={xName}
+      yName={yName}
+      variables={variables}
+      cacheKey={analysisKey(dataset, xName, yName)}
+    />
+  );
+}
+
+/** Contingence, Khi-deux / Fisher / simulation, V de Cramér, résidus. */
+export function CrosstabAnalysis({
+  crosstab,
+  xName,
+  yName,
+  variables,
+  cacheKey,
+  defaultMode = "stack",
+  controls,
+}: {
+  crosstab: Crosstab;
+  /** Ce que comptent les lignes et les colonnes du tableau. */
+  xName: string;
+  yName: string;
+  /** Colonnes du fichier dont le tableau dépend ; tableau mémorisé. */
+  variables: string[];
+  cacheKey: string;
+  defaultMode?: CrossMode;
+  /** Réglages propres à l'appelant, affichés avec ceux du graphique. */
+  controls?: React.ReactNode;
+}) {
   const { rowLabels, colLabels, observed, total, excluded } = crosstab;
   const testable =
     !crosstab.tooManyModalities && rowLabels.length >= 2 && colLabels.length >= 2;
 
-  const [mode, setMode] = useState<CrossMode>("stack");
+  const [mode, setMode] = useState<CrossMode>(defaultMode);
   const [view, setView] = useState<TableView>("observed");
 
   const run = useCallback(
-    () =>
-      fetchCategoricalCategorical(
-        observed,
-        rowLabels,
-        colLabels,
-        analysisKey(dataset, xName, yName)
-      ),
-    [dataset, xName, yName, observed, rowLabels, colLabels]
+    () => fetchCategoricalCategorical(observed, rowLabels, colLabels, cacheKey),
+    [observed, rowLabels, colLabels, cacheKey]
   );
   const { result, failure, retry } = useAnalysis(testable ? run : null);
 
@@ -73,9 +100,9 @@ export function CategoricalCategorical({
     const { test } = result;
     const corner = `${xName} \\ ${yName}`;
     return {
-      id: `cc:${xName}|${yName}`,
+      id: `cc:${variables.join("|")}`,
       kind: "bivariate-cc" as const,
-      variables: [xName, yName],
+      variables,
       title: `${xName} × ${yName}`,
       subtitle: `Tableau ${rowLabels.length} × ${colLabels.length} — ${plural(total, "observation")}`,
       interpretation: result.interpretation,
@@ -105,7 +132,7 @@ export function CategoricalCategorical({
         },
       ],
     };
-  }, [result, xName, yName, crosstab, rowLabels, colLabels, observed, total, mode]);
+  }, [result, xName, yName, variables, crosstab, rowLabels, colLabels, observed, total, mode]);
   useReportEntry(section);
 
   if (crosstab.tooManyModalities) {
@@ -140,7 +167,8 @@ export function CategoricalCategorical({
           ariaLabel={`Diagramme en barres ${xName} × ${yName}`}
           className="h-96"
         >
-          <div className="mb-2 flex">
+          <div className="mb-2 flex flex-wrap gap-2">
+            {controls}
             <SegmentedControl
               label="Présentation du graphique"
               options={CHART_MODES}

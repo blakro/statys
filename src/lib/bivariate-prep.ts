@@ -7,6 +7,7 @@
 
 import { Dataset, isMissing } from "./dataset";
 import { categoricalLabel, convertCell, numericColumn } from "./detect";
+import { periodRanks, Timeline } from "./time-series";
 
 /** Nombre maximal de modalités croisables (au-delà, l'analyse perd son sens). */
 export const MAX_CROSS_MODALITIES = 30;
@@ -80,55 +81,66 @@ export interface Crosstab {
   tooManyModalities: boolean;
 }
 
-/**
- * Tableau de contingence trié par effectifs marginaux décroissants.
- * Les valeurs manquantes sont exclues du test (conformément à l'usage).
- */
-export function buildCrosstab(dataset: Dataset, xName: string, yName: string): Crosstab {
-  const xi = dataset.columns.findIndex((c) => c.name === xName);
-  const yi = dataset.columns.findIndex((c) => c.name === yName);
+/** Modalité de chaque ligne ; null = manquante. */
+function categoryLabels(dataset: Dataset, name: string): (string | null)[] {
+  const i = dataset.columns.findIndex((c) => c.name === name);
+  return dataset.rows.map((row) => {
+    const v = row[i] ?? null;
+    return v === null || isMissing(v) ? null : categoricalLabel(v);
+  });
+}
 
+/**
+ * Compte les couples de modalités. Les lignes où l'une des deux manque sont
+ * exclues du test (conformément à l'usage). Modalités par effectif décroissant,
+ * sauf en ligne si `rowOrder` impose un ordre.
+ */
+function tabulate(
+  rows: (string | null)[],
+  cols: (string | null)[],
+  rowOrder?: string[]
+): Crosstab {
   const counts = new Map<string, Map<string, number>>();
   const rowTotals = new Map<string, number>();
   const colTotals = new Map<string, number>();
-  let excluded = 0;
   let total = 0;
-
-  for (const row of dataset.rows) {
-    const a = row[xi] ?? null;
-    const b = row[yi] ?? null;
-    if (a === null || b === null || isMissing(a) || isMissing(b)) {
-      excluded++;
-      continue;
-    }
-    const ra = categoricalLabel(a);
-    const cb = categoricalLabel(b);
-    const inner = counts.get(ra) ?? new Map<string, number>();
-    inner.set(cb, (inner.get(cb) ?? 0) + 1);
-    counts.set(ra, inner);
-    rowTotals.set(ra, (rowTotals.get(ra) ?? 0) + 1);
-    colTotals.set(cb, (colTotals.get(cb) ?? 0) + 1);
+  rows.forEach((r, i) => {
+    const c = cols[i];
+    if (r === null || c === null) return;
+    const inner = counts.get(r) ?? new Map<string, number>();
+    inner.set(c, (inner.get(c) ?? 0) + 1);
+    counts.set(r, inner);
+    rowTotals.set(r, (rowTotals.get(r) ?? 0) + 1);
+    colTotals.set(c, (colTotals.get(c) ?? 0) + 1);
     total++;
-  }
+  });
 
-  const rowLabels = Array.from(rowTotals.entries())
-    .sort((p, q) => q[1] - p[1])
-    .map(([label]) => label);
-  const colLabels = Array.from(colTotals.entries())
-    .sort((p, q) => q[1] - p[1])
-    .map(([label]) => label);
-
-  const observed = rowLabels.map((r) =>
-    colLabels.map((c) => counts.get(r)?.get(c) ?? 0)
-  );
-
+  const byTotal = (totals: Map<string, number>) =>
+    [...totals].sort((a, b) => b[1] - a[1]).map(([label]) => label);
+  const rowLabels = rowOrder?.filter((label) => rowTotals.has(label)) ?? byTotal(rowTotals);
+  const colLabels = byTotal(colTotals);
   return {
     rowLabels,
     colLabels,
-    observed,
-    excluded,
+    observed: rowLabels.map((r) => colLabels.map((c) => counts.get(r)?.get(c) ?? 0)),
+    excluded: rows.length - total,
     total,
     tooManyModalities:
       rowLabels.length > MAX_CROSS_MODALITIES || colLabels.length > MAX_CROSS_MODALITIES,
   };
+}
+
+export function buildCrosstab(dataset: Dataset, xName: string, yName: string): Crosstab {
+  return tabulate(categoryLabels(dataset, xName), categoryLabels(dataset, yName));
+}
+
+/** Croise les périodes d'une date, dans l'ordre chronologique, avec une variable qualitative. */
+export function buildPeriodCrosstab(
+  dates: (Date | null)[],
+  timeline: Timeline,
+  dataset: Dataset,
+  categoricalName: string
+): Crosstab {
+  const periods = periodRanks(dates, timeline).map((i) => (i === null ? null : timeline.labels[i]));
+  return tabulate(periods, categoryLabels(dataset, categoricalName), timeline.labels);
 }

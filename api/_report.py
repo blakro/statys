@@ -99,6 +99,19 @@ METHODOLOGY: dict[str, dict[str, str]] = {
             "barres trié par fréquence décroissante au-delà."
         ),
     },
+    "time-series": {
+        "title": "Évolution dans le temps",
+        "body": (
+            "Les dates sont regroupées en périodes consécutives (jour, semaine, mois, trimestre ou "
+            "année), y compris celles sans observation ; les dates conventionnelles, antérieures à "
+            "1901 ou postérieures à 2099, sont écartées. La présence d'une tendance à la hausse ou à la "
+            "baisse est testée par Mann-Kendall, qui compare toutes les périodes deux à deux sans "
+            "supposer une évolution linéaire ; son ampleur est la pente de Sen, médiane des variations "
+            "par période, peu sensible à une période exceptionnelle. Ce test suppose les périodes "
+            "indépendantes : une forte saisonnalité, ou une première ou dernière période incomplète, "
+            "invitent à la prudence."
+        ),
+    },
     "bivariate-nn": {
         "title": "Corrélation entre deux variables quantitatives",
         "body": (

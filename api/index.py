@@ -13,6 +13,7 @@ sur disque. Aucune donnée cliente n'est stockée côté serveur.
 
 import datetime
 import platform
+from typing import Literal
 
 import numpy as np
 import scipy
@@ -30,6 +31,7 @@ try:
     )
     from api._report import PdfEngineUnavailable, render_pdf
     from api._stats import UnusableData, univariate_numeric
+    from api._trend import trend
 except ImportError:  # Exécution comme module isolé (fonction serverless Vercel).
     from _bivariate import (
         categorical_categorical,
@@ -39,9 +41,12 @@ except ImportError:  # Exécution comme module isolé (fonction serverless Verce
     )
     from _report import PdfEngineUnavailable, render_pdf
     from _stats import UnusableData, univariate_numeric
+    from _trend import trend
 
 # Même plafond que l'import côté navigateur (MAX_ROWS dans src/lib/parse.ts).
 MAX_ROWS = 500_000
+# Même plafond que le regroupement côté navigateur (MAX_PERIODS dans src/lib/time-series.ts).
+MAX_PERIODS = 400
 
 app = FastAPI(
     title="Statys — moteur statistique",
@@ -161,6 +166,21 @@ def api_bivariate_categorical_categorical(payload: ContingencyInput) -> dict:
     if len(payload.observed) > 100 or any(len(r) > 100 for r in payload.observed):
         raise HTTPException(status_code=422, detail="Le tableau de contingence dépasse 100 modalités par variable.")
     return categorical_categorical(payload.observed, payload.row_labels, payload.col_labels)
+
+
+class PeriodValues(BaseModel):
+    """Une valeur par période, agrégée côté navigateur (aucune donnée individuelle)."""
+
+    measure: str = Field(..., max_length=500)
+    unit: Literal["jour", "semaine", "mois", "trimestre", "an"]
+    periods: list[str] = Field(..., max_length=MAX_PERIODS)
+    values: list[float | None] = Field(..., max_length=MAX_PERIODS)
+
+
+@app.post("/api/py/trend")
+def api_trend(payload: PeriodValues) -> dict:
+    """Tendance d'une grandeur suivie par période : test de Mann-Kendall et pente de Sen."""
+    return trend(payload.values, payload.periods, payload.measure, payload.unit)
 
 
 class ReportImage(BaseModel):

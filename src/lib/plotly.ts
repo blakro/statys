@@ -98,6 +98,8 @@ const BASE_LAYOUT: Partial<Layout> = {
   separators: ", ", // virgule décimale, espace pour les milliers
   // Au-dessus du tracé : en dessous, la légende recouvrirait le titre de l'axe.
   legend: { orientation: "h", x: 0, y: 1.02, yanchor: "bottom" },
+  // Déduit du fond transparent, celui de la barre d'outils serait gris foncé.
+  modebar: { bgcolor: "rgba(255,255,255,0.85)", color: "#94a3b8", activecolor: "#315493" },
 };
 
 /** Complète la mise en page propre à un graphique par celle de la plateforme. */

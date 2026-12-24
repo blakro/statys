@@ -7,10 +7,21 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
-from index import MAX_ROWS, app
+from index import MAX_PERIODS, MAX_ROWS, app
 
 client = TestClient(app)
 UNIVARIATE = "/api/py/univariate/numeric"
+
+
+@pytest.mark.parametrize(
+    ("limit", "module", "name"),
+    [(MAX_ROWS, "parse", "MAX_ROWS"), (MAX_PERIODS, "time-series", "MAX_PERIODS")],
+)
+def test_memes_plafonds_que_le_navigateur(limit, module, name):
+    """Un plafond plus bas ici refuserait des données que l'écran a acceptées."""
+    source = (Path(__file__).parent.parent / f"src/lib/{module}.ts").read_text(encoding="utf-8")
+    declared = re.search(rf"{name} = ([\d_]+)", source)
+    assert declared and int(declared.group(1)) == limit
 
 
 def post_values(values: np.ndarray):
@@ -33,11 +44,6 @@ class TestUnivariateBinaire:
         assert res.status_code == 200
         assert res.json()["stats"]["n"] == MAX_ROWS
         assert res.json()["stats"]["position"]["max"] == MAX_ROWS - 1
-
-    def test_meme_plafond_que_l_import(self):
-        source = (Path(__file__).parent.parent / "src/lib/parse.ts").read_text(encoding="utf-8")
-        declared = re.search(r"MAX_ROWS = ([\d_]+)", source)
-        assert declared and int(declared.group(1)) == MAX_ROWS
 
     def test_corps_trop_gros_ou_tronque(self):
         assert post_values(np.zeros(MAX_ROWS + 1)).status_code == 413
@@ -67,6 +73,15 @@ class TestBivarie:
         assert res.json()["test"]["statistic"] is None
 
 
+def test_tendance():
+    """Une période sans moyenne vaut null ; la réponse reste un JSON valide."""
+    series = {"measure": "Moyenne", "unit": "mois", "periods": list("abcdefg"), "values": [1, 2, None, 4, 5, 6, 8]}
+    res = client.post("/api/py/trend", json=series)
+    assert res.status_code == 200
+    assert res.json()["test"]["slope"] == 1
+    assert res.json()["interpretation"].startswith("Moyenne par mois : tendance significative à la hausse")
+
+
 @pytest.mark.parametrize(
     ("path", "payload"),
     [
@@ -81,6 +96,8 @@ class TestBivarie:
         ("bivariate/categorical-categorical", {"observed": [[0, 0], [1, 5]], "row_labels": ["a", "b"], "col_labels": ["x", "y"]}),
         ("bivariate/categorical-categorical", {"observed": [[1, 5]], "row_labels": ["a"], "col_labels": ["x", "y"]}),
         ("bivariate/categorical-categorical", {"observed": [[1] * 101], "row_labels": ["a"], "col_labels": ["x"]}),
+        ("trend", {"measure": "Moyenne", "unit": "mois", "periods": ["a", "b"], "values": [None, None]}),
+        ("trend", {"measure": "Moyenne", "unit": "mois", "periods": ["a"], "values": [1, 2]}),
         ("report/pdf", {"branding": {}, "context": {}, "sections": []}),
     ],
 )
@@ -88,4 +105,4 @@ def test_refus_en_francais(path, payload):
     """Ces messages sont affichés tels quels : une phrase complète, jamais celle d'une bibliothèque."""
     res = client.post(f"/api/py/{path}", json=payload)
     assert res.status_code == 422
-    assert re.fullmatch(r"(Il|La|Le|Une?|L'une|Moins|Méthode|Choisissez|Toutes|Trop|Chaque) .+\.", res.json()["detail"])
+    assert re.fullmatch(r"(Aucune|Il|La|Le|Une?|L'une|Moins|Méthode|Choisissez|Toutes|Trop|Chaque) .+\.", res.json()["detail"])
