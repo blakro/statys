@@ -111,6 +111,9 @@ pip install -r requirements-dev.txt
 cd api && python -m pytest -q
 ```
 
+GitHub Actions les rejoue à chaque push, ainsi que le build de production
+(`.github/workflows/verifications.yml`).
+
 ## Déploiement Vercel
 
 Créer un projet Vercel pointant sur ce repo (racine du projet = racine du
