@@ -76,7 +76,7 @@ export function downsample<T>(values: T[], max: number): T[] {
 
 /** Convertit une figure du journal en PNG (data URI), sans montage DOM. */
 export async function figureToPng(figure: ReportFigure, scale: number): Promise<string> {
-  const Plotly = (await import("plotly.js-dist-min")) as unknown as {
+  const Plotly = (await import("plotly.js")) as unknown as {
     toImage: (
       fig: { data: unknown[]; layout: unknown },
       opts: { format: string; width: number; height: number; scale: number }

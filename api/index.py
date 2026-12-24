@@ -14,7 +14,6 @@ sur disque. Aucune donnée cliente n'est stockée côté serveur.
 import datetime
 import platform
 
-import pandas as pd
 import scipy
 from fastapi import FastAPI, HTTPException, Response
 from pydantic import BaseModel, Field
@@ -52,7 +51,6 @@ def health() -> dict:
     return {
         "status": "ok",
         "python": platform.python_version(),
-        "pandas": pd.__version__,
         "scipy": scipy.__version__,
     }
 

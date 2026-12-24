@@ -9,7 +9,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // En mode démo, l'e-mail vient du cookie signé ; avec Clerk, du contexte client.
   let demoEmail: string | undefined;
   if (!clerkEnabled) {
-    const token = cookies().get(SESSION_COOKIE)?.value;
+    const token = (await cookies()).get(SESSION_COOKIE)?.value;
     const session = token ? await verifySessionToken(token) : null;
     demoEmail = session?.email;
   }

@@ -1,3 +1,4 @@
+import type { ReactElement } from "react";
 import Link from "next/link";
 
 /**
@@ -25,7 +26,7 @@ const LogoMark = ({ size = 36 }: { size?: number }) => (
 );
 
 /** Icônes des cartes confidentialité, colorées par carte. */
-const ICONS: Record<string, JSX.Element> = {
+const ICONS: Record<string, ReactElement> = {
   navigateur: (
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <rect x="3" y="4" width="18" height="14" rx="2" stroke="currentColor" strokeWidth="2" />

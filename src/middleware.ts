@@ -38,12 +38,12 @@ async function legacyMiddleware(request: NextRequest) {
 
 const withClerk = clerkMiddleware(async (auth, request) => {
   if (isProtectedApi(request)) {
-    const { userId } = auth();
+    const { userId } = await auth();
     if (!userId) return unauthorizedJson();
     return NextResponse.next();
   }
   if (isProtectedPage(request)) {
-    auth().protect(); // redirige vers /sign-in si non connecté
+    await auth.protect(); // redirige vers /sign-in si non connecté
   }
   return NextResponse.next();
 });

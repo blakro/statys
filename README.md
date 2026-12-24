@@ -20,7 +20,7 @@ stocké côté serveur.
 
 Un seul projet Vercel, un seul repo :
 
-- **Frontend** : Next.js 14 (App Router, TypeScript, Tailwind CSS) — dossier `src/`.
+- **Frontend** : Next.js 15 (App Router, React 19, TypeScript, Tailwind CSS) — dossier `src/`.
 - **Moteur statistique** : fonctions serverless Python (FastAPI) — dossier `api/`.
   En dev, uvicorn sert l'API sur le port 8000 et Next.js proxifie `/api/py/*`
   vers elle (voir `next.config.mjs`) ; en production Vercel exécute
@@ -62,14 +62,15 @@ l'identité de l'exportateur figure en annexe du PDF.
 
 ## Lancement en local
 
-Prérequis : Node.js ≥ 18, Python ≥ 3.9.
+Prérequis : Node.js ≥ 22.12 et Python 3.12 (la version utilisée en production,
+voir `.python-version` ; `scipy` 1.13 ne fournit pas de paquet pour Python ≥ 3.13).
 
 ```bash
 # 1. Dépendances frontend
 npm install
 
 # 2. Dépendances Python (idéalement dans un venv)
-python3 -m venv .venv && source .venv/bin/activate
+python3.12 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 
 # 3. Variables d'environnement

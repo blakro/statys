@@ -18,7 +18,7 @@ export type Trace = Record<string, unknown>;
 
 const Plot = dynamic(
   async () => {
-    const Plotly = (await import("plotly.js-dist-min")) as never;
+    const Plotly = (await import("plotly.js")) as never;
     return createPlotlyComponent(Plotly);
   },
   {
