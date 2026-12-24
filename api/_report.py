@@ -11,19 +11,16 @@ exécutif, une section par analyse (graphique + tableau + interprétation),
 méthodologie (tests utilisés et pourquoi), annexes.
 
 L'API reste sans état : le PDF est renvoyé dans la réponse, rien n'est écrit
-sur disque. Un événement d'audit minimal (horodatage, volumétrie — jamais les
-données) est émis sur stdout.
+sur disque.
 """
 
 from __future__ import annotations
 
 import base64
 import datetime
-import json
 import os
 import pathlib
 import re
-import sys
 
 from jinja2 import Environment, BaseLoader, select_autoescape
 
@@ -524,7 +521,7 @@ def _activate_vendored_native_libs() -> None:
 
 
 def render_pdf(payload: dict) -> bytes:
-    """Rend le rapport en PDF. Émet un événement d'audit minimal sur stdout."""
+    """Rend le rapport en PDF."""
     html = build_report_html(payload)
 
     try:
@@ -536,38 +533,10 @@ def render_pdf(payload: dict) -> bytes:
 
         from weasyprint import HTML  # import différé : dépendance native lourde
 
-        pdf = HTML(string=html).write_pdf()
+        return HTML(string=html).write_pdf()
     except OSError as e:
         # Bibliothèques natives (Pango/Cairo) absentes de l'environnement serverless.
-        print(
-            json.dumps(
-                {
-                    "event": "pdf_export_failed",
-                    "at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-                    "reason": str(e),
-                },
-                ensure_ascii=False,
-            ),
-            file=sys.stderr,
-        )
         raise PdfEngineUnavailable(
             "Le moteur de génération PDF est indisponible sur cet environnement "
             "(dépendance native manquante)."
         ) from e
-
-    print(
-        json.dumps(
-            {
-                "event": "pdf_export",
-                "at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-                "sections": len(payload.get("sections") or []),
-                "file_name": (payload.get("context") or {}).get("file_name"),
-                "exported_by": (payload.get("context") or {}).get("exported_by"),
-                "organization": (payload.get("context") or {}).get("organization"),
-                "bytes": len(pdf),
-            },
-            ensure_ascii=False,
-        ),
-        file=sys.stderr,
-    )
-    return pdf

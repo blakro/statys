@@ -54,11 +54,25 @@ Correspondance des rôles :
 | `org:member`  | Analyste             | import, analyses, export PDF |
 | `org:lecteur` | Lecteur seul         | import et analyses, **pas d'export PDF** |
 
-Journal d'audit : les connexions sont tracées nativement par Clerk
-(dashboard → Users/Sessions) ; chaque export PDF émet un événement
-`pdf_export` (horodatage, utilisateur, organisation, fichier, volumétrie —
-jamais les données) visible dans les logs Vercel de la fonction Python, et
-l'identité de l'exportateur figure en annexe du PDF.
+Un utilisateur sans organisation active est traité comme analyste. Pour que le
+rôle « lecteur seul » ne puisse pas être contourné en quittant l'organisation,
+rendez l'appartenance à une organisation obligatoire dans les réglages Clerk.
+
+## Sécurité
+
+- **Accès** : `src/middleware.ts` vérifie la session avant chaque page de `/app`
+  et chaque appel au moteur (`/api/py` → 401), et refuse l'export PDF au rôle
+  « lecteur seul » (403).
+- **Données confinées** : la politique de contenu (`src/lib/content-security.ts`)
+  fait refuser par le navigateur tout envoi vers un autre site que Statys, et
+  Clerk s'il est configuré. Un service tiers (mesure d'audience, barre d'outils
+  des aperçus Vercel…) doit y être ajouté explicitement pour fonctionner.
+- **Journal d'audit** : les connexions sont tracées nativement par Clerk
+  (dashboard → Users/Sessions) ; chaque export PDF écrit une ligne JSON
+  `pdf_export` dans les logs Vercel de la fonction Python. `user_id` et
+  `organization_id` y sont vérifiés par le serveur ; `exported_by` et
+  `organization` sont les libellés affichés dans le PDF ; s'y ajoutent la date,
+  le nom du fichier et la volumétrie, jamais les données.
 
 ## Lancement en local
 

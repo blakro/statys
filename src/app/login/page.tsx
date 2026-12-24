@@ -1,81 +1,11 @@
-"use client";
+import { Suspense } from "react";
+import { redirect } from "next/navigation";
+import { LoginForm } from "@/components/LoginForm";
+import { clerkEnabled } from "@/lib/roles";
 
-import { FormEvent, Suspense, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
-
-function LoginForm() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-
-  async function handleSubmit(e: FormEvent) {
-    e.preventDefault();
-    setLoading(true);
-    setError(null);
-    const res = await fetch("/api/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password }),
-    });
-    if (res.ok) {
-      const next = searchParams.get("next");
-      router.push(next && next.startsWith("/") ? next : "/app/donnees");
-      router.refresh();
-    } else {
-      const body = (await res.json().catch(() => null)) as { error?: string } | null;
-      setError(body?.error ?? "Connexion impossible.");
-      setLoading(false);
-    }
-  }
-
-  return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div>
-        <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-slate-700">
-          Adresse e-mail professionnelle
-        </label>
-        <input
-          id="email"
-          type="email"
-          autoComplete="email"
-          required
-          className="input"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="analyste@banque.fr"
-        />
-      </div>
-      <div>
-        <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-slate-700">
-          Mot de passe
-        </label>
-        <input
-          id="password"
-          type="password"
-          autoComplete="current-password"
-          required
-          className="input"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder="••••••••"
-        />
-      </div>
-      {error && (
-        <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
-          {error}
-        </p>
-      )}
-      <button type="submit" disabled={loading} className="btn-primary w-full">
-        {loading ? "Connexion…" : "Se connecter"}
-      </button>
-    </form>
-  );
-}
-
+/** Connexion du mode démo. Avec Clerk, /sign-in prend le relais. */
 export default function LoginPage() {
+  if (clerkEnabled) redirect("/sign-in");
   return (
     <main className="flex min-h-screen items-center justify-center bg-navy-950 px-4">
       <div className="w-full max-w-md">

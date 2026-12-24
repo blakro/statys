@@ -12,8 +12,10 @@ sur disque. Aucune donnée cliente n'est stockée côté serveur.
 """
 
 import datetime
+import json
 import platform
 from typing import Literal
+from urllib.parse import unquote
 
 import numpy as np
 import scipy
@@ -224,7 +226,7 @@ class ReportContext(BaseModel):
     generated_on: datetime.date | None = None
     # Lieu d'établissement du rapport (ex. Niamey), utilisé dans le bloc signature.
     location: str = ""
-    # Identité de l'exportateur (journal d'audit — jamais les données).
+    # Identité affichée en annexe ; le journal d'audit y ajoute celle qu'il a vérifiée.
     exported_by: str = ""
     organization: str = ""
 
@@ -235,18 +237,43 @@ class ReportInput(BaseModel):
     sections: list[ReportSection]
 
 
+def audit(event: str, request: Request, **details: object) -> None:
+    """
+    Journal d'audit : une ligne JSON par événement — qui, quand, quel fichier, jamais les données.
+    `user_id` et `organization_id` viennent du middleware, qui a vérifié la session.
+    """
+    entry = {
+        "event": event,
+        "at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        "user_id": unquote(request.headers.get("x-statys-user", "")) or None,
+        "organization_id": unquote(request.headers.get("x-statys-org", "")) or None,
+        **details,
+    }
+    print(json.dumps(entry, ensure_ascii=False), flush=True)
+
+
 @app.post("/api/py/report/pdf")
-def api_report_pdf(payload: ReportInput) -> Response:
+def api_report_pdf(payload: ReportInput, request: Request) -> Response:
     """
     Rapport PDF premium : page de garde, sommaire, résumé exécutif, une
     section par analyse, méthodologie, annexes. Rendu HTML/CSS → PDF
     (WeasyPrint). Sans état : le PDF part dans la réponse, rien n'est stocké.
     """
+    context = payload.context
+    details = {
+        # Libellés déclarés par le navigateur : lisibles, mais non vérifiés.
+        "exported_by": context.exported_by,
+        "organization": context.organization,
+        "file_name": context.file_name,
+        "sections": len(payload.sections),
+    }
     try:
         pdf = render_pdf(payload.model_dump())
     except PdfEngineUnavailable as e:
+        audit("pdf_export_failed", request, **details, reason=str(e.__cause__))
         raise HTTPException(status_code=503, detail=str(e))
-    day = payload.context.generated_on or datetime.date.today()
+    audit("pdf_export", request, **details, bytes=len(pdf))
+    day = context.generated_on or datetime.date.today()
     filename = f"rapport-statys-{day.isoformat()}.pdf"
     return Response(
         content=pdf,

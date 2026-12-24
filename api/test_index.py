@@ -1,13 +1,16 @@
 """Tests des points d'entrée HTTP : formats acceptés, refus et messages."""
 
+import json
 import re
 from pathlib import Path
+from urllib.parse import quote
 
 import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
-from _report import MAX_SECTIONS
+import index
+from _report import MAX_SECTIONS, PdfEngineUnavailable
 from index import MAX_PERIODS, MAX_ROWS, app
 from test_report import sample_payload
 
@@ -120,3 +123,38 @@ def test_rapport_date_du_jour_de_l_utilisateur():
     res = client.post("/api/py/report/pdf", json=payload)
     assert res.content.startswith(b"%PDF-")
     assert "rapport-statys-2027-01-01.pdf" in res.headers["content-disposition"]
+
+
+class TestJournalAudit:
+    #: Tels que les transmet src/middleware.ts.
+    IDENTITY = {"x-statys-user": "aïcha@banque.ne", "x-statys-org": "org_1"}
+
+    def export(self, capsys, headers: dict[str, str]) -> dict:
+        encoded = {name: quote(value, safe="@") for name, value in headers.items()}
+        res = client.post("/api/py/report/pdf", json=sample_payload(), headers=encoded)
+        lines = capsys.readouterr().out.splitlines()
+        assert len(lines) == 1
+        return {"status": res.status_code, **json.loads(lines[0])}
+
+    def test_identite_verifiee_et_libelles_declares(self, capsys):
+        event = self.export(capsys, self.IDENTITY)
+        assert event["event"] == "pdf_export"
+        assert (event["user_id"], event["organization_id"]) == ("aïcha@banque.ne", "org_1")
+        assert event["file_name"] == sample_payload()["context"]["file_name"]
+        assert event["sections"] == 2 and event["bytes"] > 10_000
+        assert set(event) == {
+            "status", "event", "at", "user_id", "organization_id",
+            "exported_by", "organization", "file_name", "sections", "bytes",
+        }  # fmt: skip
+
+    def test_identite_absente_signalee(self, capsys):
+        assert self.export(capsys, {})["user_id"] is None
+
+    def test_echec_trace(self, capsys, monkeypatch):
+        def unavailable(_payload):
+            raise PdfEngineUnavailable("Moteur indisponible.") from OSError("libpango introuvable")
+
+        monkeypatch.setattr(index, "render_pdf", unavailable)
+        event = self.export(capsys, self.IDENTITY)
+        assert (event["status"], event["event"]) == (503, "pdf_export_failed")
+        assert event["user_id"] == "aïcha@banque.ne" and event["reason"] == "libpango introuvable"

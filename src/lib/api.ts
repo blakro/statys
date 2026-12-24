@@ -351,7 +351,7 @@ export interface ReportPayload {
     generated_on: string;
     /** Lieu d'établissement (ex. Niamey), pour le bloc signature. */
     location: string;
-    /** Identité de l'exportateur (journal d'audit — jamais les données). */
+    /** Identité affichée en annexe ; le journal d'audit y ajoute celle que le serveur a vérifiée. */
     exported_by: string;
     organization: string;
   };
