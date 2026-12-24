@@ -3,7 +3,7 @@
 /** Éléments communs aux écrans d'analyse univariée et bivariée. */
 
 import { useEffect } from "react";
-import { formatCount, formatPEquals, plural } from "@/lib/format";
+import { formatCount, formatPEquals, nonBreaking, plural } from "@/lib/format";
 import type { Figure } from "@/lib/plotly";
 import type { ReportSection, ReportTableSpec } from "@/lib/report";
 import type { Sample } from "@/lib/sampling";
@@ -36,11 +36,13 @@ export function FigureCard({
     <div className="card p-4">
       <h3 className="mb-2 text-sm font-semibold text-navy-950">{figure.title}</h3>
       {children}
-      <div
-        className={figure.height ? undefined : className}
-        style={figure.height ? { height: figure.height } : undefined}
-      >
-        <PlotlyChart figure={figure} ariaLabel={ariaLabel} />
+      <div className={figure.minWidth ? "overflow-x-auto" : undefined}>
+        <div
+          className={figure.height ? undefined : className}
+          style={{ height: figure.height, minWidth: figure.minWidth }}
+        >
+          <PlotlyChart figure={figure} ariaLabel={ariaLabel} />
+        </div>
       </div>
     </div>
   );
@@ -161,7 +163,7 @@ export function InterpretationCard({ text }: { text: string }) {
       <div className="text-xs font-medium uppercase tracking-wide text-slate-500">
         Interprétation
       </div>
-      <p className="mt-1 text-sm text-slate-700">{text}</p>
+      <p className="mt-1 text-sm text-slate-700">{nonBreaking(text)}</p>
     </div>
   );
 }

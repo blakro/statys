@@ -2,7 +2,7 @@
 Tests unitaires de l'analyse bivariée — en particulier l'arbre de décision
 (le bon test choisi dans les bonnes conditions) et les tailles d'effet.
 
-    cd web/api && ../.venv/bin/python -m pytest test_bivariate.py -q
+    cd api && python -m pytest test_bivariate.py -q
 """
 
 import math

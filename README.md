@@ -102,12 +102,13 @@ http://localhost:8000/api/py/docs.
 ## Tests
 
 ```bash
-npm test        # tests unitaires front (détection de types, parsing FR, qualité)
-npm run lint    # ESLint
+npm test             # import, préparation des analyses, rapport, accès
+npm run lint         # ESLint
+npm run typecheck    # TypeScript
 
-# tests du moteur statistique Python (cas connus, sélection des tests)
+# moteur statistique, API et rapport PDF
 pip install -r requirements-dev.txt
-cd api && python -m pytest test_stats.py -q
+cd api && python -m pytest -q
 ```
 
 ## Déploiement Vercel
@@ -139,12 +140,30 @@ Points de vigilance :
 L'import gère automatiquement (avec correction manuelle possible) :
 
 - délimiteur CSV `;` (détection parmi `;`, `,`, tabulation, `|`) ;
-- encodage UTF-8 / Latin-1 (Windows-1252) ;
-- virgule décimale et milliers en espace (`1 234,56`) ;
-- dates `jj/mm/aaaa` ;
+- encodage UTF-8, UTF-16 ou Latin-1 (Windows-1252) ;
+- lignes de titre au-dessus de l'en-tête, ignorées et signalées ;
+- montants `1 234,56`, `1.234,56` ou `1,234.56`, avec ou sans unité (`FCFA`,
+  `€`, `%`). La virgule ou le point décimal est reconnu **colonne par colonne** ;
+  si rien ne permet de trancher (`950.000` : 950 000 ou 950 ?), la page Données
+  montre la lecture retenue et permet de l'inverser ;
+- dates `jj/mm/aaaa`, ISO et dates Excel, lues sans décalage de fuseau horaire ;
+- codes à zéros initiaux (`00123`) et numéros de compte longs, gardés comme
+  des identifiants et non comme des quantités ;
 - détection du type de chaque colonne (numérique / catégorielle / date / texte)
   avec conversion manuelle — ex. un code 0/1 détecté « numérique » peut être
   forcé en « catégorielle ».
+
+## Gros fichiers
+
+Vercel limite chaque requête à 4,5 Mo. En conséquence :
+
+- l'import retient au plus 500 000 lignes et le signale au-delà ;
+- les statistiques d'une variable quantitative portent toujours sur toutes les
+  lignes ;
+- un croisement trop lourd porte sur un échantillon tiré sur tout le fichier,
+  toujours le même pour un même fichier ; l'écran et le rapport l'indiquent ;
+- un rapport trop lourd est allégé, sinon refusé avec la marche à suivre ;
+  40 sections au plus.
 
 ## Rapport adapté au contexte bancaire ouest-africain (UEMOA)
 
@@ -186,10 +205,12 @@ Le formulaire d'export (onglet Rapport) propose des options adaptées aux
    Levene (+ Bartlett en complément si normalité), puis Student / Welch /
    Mann-Whitney / ANOVA / ANOVA de Welch / Kruskal-Wallis, taille d'effet
    systématique (d de Cohen, η², ε², corrélation bisériale de rang), KS à
-   deux échantillons en option. Qualitatif × qualitatif : contingence
-   (observés / attendus / résidus standardisés ajustés), Khi-deux avec
-   bascule automatique sur Fisher exact (2×2, attendu < 5), V de Cramér,
-   barres empilées/groupées.
+   deux échantillons en option. Si plus de deux groupes diffèrent, comparaisons
+   deux à deux : Tukey-Kramer, Games-Howell ou Dunn-Holm. Qualitatif ×
+   qualitatif : contingence (observés / attendus / résidus standardisés
+   ajustés), Khi-deux, V de Cramér, barres empilées/groupées ; si un effectif
+   attendu est inférieur à 5, Fisher exact (2×2) ou p-value simulée sur
+   9 999 tableaux (au-delà).
 4. ✅ **Phase 4** — Rapport PDF premium (WeasyPrint, rendu HTML/CSS → PDF) :
    page de garde brandée (établissement, titre, auteur, couleur d'accent),
    sommaire avec numéros de page, résumé exécutif, une section par analyse
@@ -197,8 +218,9 @@ Le formulaire d'export (onglet Rapport) propose des options adaptées aux
    côté navigateur, donc aucun moteur de rendu graphique dans la fonction
    serverless —, tableaux, interprétation automatique), méthodologie adaptée
    aux tests réellement utilisés, annexes de reproductibilité. Génération
-   asynchrone avec progression ; les analyses des onglets 2 et 3 sont
-   journalisées automatiquement et sélectionnables dans l'onglet 4.
+   asynchrone avec progression, qui continue quand on change d'onglet ; les
+   analyses des onglets 2 et 3 sont journalisées automatiquement, puis se
+   choisissent et s'ordonnent dans l'onglet 4.
 5. ✅ **Phase 5** — Couche SaaS multi-tenant via Clerk : organisations =
    banques, rôles admin/analyste/lecteur, invitations via le sélecteur
    d'organisation, localisation française, thème aligné ; repli « mode
@@ -212,3 +234,7 @@ Le formulaire d'export (onglet Rapport) propose des options adaptées aux
    (données chargées, compteur de sections du rapport), bandeau « étape
    suivante » après import, spinner de lecture, chargement paresseux de la
    librairie Excel (bundle initial allégé).
+7. ✅ **Phase 7** — Dates : nombre de lignes, moyenne, médiane ou somme par
+   jour, semaine, mois, trimestre ou année, avec recherche d'une tendance
+   (Mann-Kendall, pente de Sen) ; répartition d'une variable qualitative par
+   période ; délai en jours entre deux dates.

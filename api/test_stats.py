@@ -2,7 +2,7 @@
 Tests unitaires du moteur statistique univarié.
 
 Vérifie la cohérence des résultats sur des cas connus :
-    cd web && .venv/bin/python -m pytest api/test_stats.py -q
+    cd api && python -m pytest test_stats.py -q
 """
 
 import math

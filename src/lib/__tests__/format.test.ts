@@ -9,6 +9,7 @@ import {
   formatPEquals,
   formatPercent,
   formatStatistic,
+  nonBreaking,
   plural,
 } from "../format";
 
@@ -80,5 +81,13 @@ describe("autres formats", () => {
     expect(plural(0, "ligne")).toBe("0 ligne");
     expect(plural(1, "ligne")).toBe("1 ligne");
     expect(plural(2, "ligne exclue", "lignes exclues")).toBe("2 lignes exclues");
+  });
+});
+
+describe("nonBreaking", () => {
+  it("attache guillemets et ponctuation double au mot voisin", () => {
+    expect(nonBreaking("Écart net : « A » dépasse « B » (r = 0,8) ; fin.")).toBe(
+      nb("Écart net_: «_A_» dépasse «_B_» (r_=_0,8)_; fin.")
+    );
   });
 });

@@ -160,11 +160,7 @@ export function CorrelationMatrix({ dataset }: { dataset: Dataset }) {
         >
           <SampleNotice sample={result.sample} />
           <InterpretationCard text={section.interpretation} />
-          <FigureCard
-            figure={section.figures[0]}
-            ariaLabel="Matrice de corrélation"
-            className="h-[480px]"
-          />
+          <FigureCard figure={section.figures[0]} ariaLabel={section.figures[0].title} />
         </div>
       )}
     </div>

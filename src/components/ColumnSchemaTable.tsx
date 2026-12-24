@@ -33,10 +33,10 @@ export function ColumnSchemaTable() {
         <table className="w-full text-sm">
           <thead className="sticky top-0 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
             <tr>
-              <th scope="col" className="px-4 py-2 font-medium">Variable</th>
-              <th scope="col" className="px-4 py-2 font-medium">Type</th>
-              <th scope="col" className="px-4 py-2 text-right font-medium">Manquantes</th>
-              <th scope="col" className="px-4 py-2 text-right font-medium">Modalités</th>
+              <th scope="col" className="px-3 py-2 font-medium">Variable</th>
+              <th scope="col" className="px-3 py-2 font-medium">Type</th>
+              <th scope="col" className="px-3 py-2 text-right font-medium">Manquantes</th>
+              <th scope="col" className="px-3 py-2 text-right font-medium">Modalités</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
@@ -46,10 +46,10 @@ export function ColumnSchemaTable() {
               const overridden = col.type !== col.detectedType;
               return (
                 <tr key={col.name} className="hover:bg-slate-50">
-                  <td className="max-w-[180px] truncate px-4 py-2 font-medium text-navy-950" title={col.name}>
+                  <td className="max-w-[200px] truncate px-3 py-2 font-medium text-navy-950" title={col.name}>
                     {col.name}
                   </td>
-                  <td className="px-4 py-2">
+                  <td className="px-3 py-2">
                     <div className="flex items-center gap-2">
                       <select
                         aria-label={`Type de la variable ${col.name}`}
@@ -73,7 +73,7 @@ export function ColumnSchemaTable() {
                       )}
                     </div>
                   </td>
-                  <td className="px-4 py-2 text-right tabular-nums text-slate-600">
+                  <td className="px-3 py-2 text-right tabular-nums text-slate-600">
                     {q.missing > 0 && (
                       <span className={q.missingPct > 20 ? "font-medium text-red-600" : ""}>
                         {formatCount(q.missing)}{" "}
@@ -95,7 +95,7 @@ export function ColumnSchemaTable() {
                       </div>
                     )}
                   </td>
-                  <td className="px-4 py-2 text-right tabular-nums text-slate-600">
+                  <td className="px-3 py-2 text-right tabular-nums text-slate-600">
                     {formatCount(q.distinct)}
                   </td>
                 </tr>

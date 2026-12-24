@@ -1,7 +1,7 @@
 """
 Tests du générateur de rapport PDF.
 
-    cd web/api && ../.venv/bin/python -m pytest test_report.py -q
+    cd api && python -m pytest test_report.py -q
 """
 
 import base64
@@ -134,6 +134,15 @@ class TestBuildHtml:
         payload = sample_payload()
         payload["context"]["generated_on"] = datetime.date(2027, 1, 1)
         assert "le 1er janvier 2027." in build_report_html(payload)
+
+    def test_typographie_francaise(self):
+        payload = sample_payload()
+        payload["context"] |= {"file_name": "a.csv", "row_count": 500_000, "column_count": 1}
+        payload["sections"][0]["interpretation"] = "Écart net : « A » dépasse « B » (r = 0,8) ; à vérifier <vite>."
+        html = build_report_html(payload)
+        assert "a.csv — 500\u00a0000 lignes, 1 colonne<" in html
+        assert "«\u00a0a.csv\u00a0» (500\u00a0000 lignes)" in html
+        assert "Écart net\u00a0: «\u00a0A\u00a0» dépasse «\u00a0B\u00a0» (r\u00a0=\u00a00,8)\u00a0; à vérifier &lt;vite&gt;." in html
 
     def test_petits_tableaux_non_coupes(self):
         payload = sample_payload()

@@ -39,12 +39,19 @@ export const PlotlyChart = memo(function PlotlyChart({
   ariaLabel: string;
 }) {
   const layout = useMemo(() => ({ ...completeLayout(figure.layout), autosize: true }), [figure]);
+  const config = useMemo<Partial<Config>>(
+    () => ({
+      ...CONFIG,
+      toImageButtonOptions: { filename: ariaLabel.replace(/[\\/:*?"<>|]/g, "-"), scale: 2 },
+    }),
+    [ariaLabel]
+  );
   return (
     <div role="img" aria-label={ariaLabel} className="h-full w-full">
       <Plot
         data={figure.data as Data[]}
         layout={layout}
-        config={CONFIG}
+        config={config}
         useResizeHandler
         className="h-full w-full"
         style={FULL_SIZE}

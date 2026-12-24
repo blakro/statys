@@ -15,6 +15,8 @@ const ACCENT = "#b45309";
 /** Valeurs manquantes et modalités regroupées. */
 const MUTED = "#cbd5e1";
 const SURFACE = "#ffffff";
+/** Texte posé sur une case claire. */
+const INK = "#0f1c2e";
 
 /**
  * Teintes des séries. Ordre fixe, contrôlé pour les daltoniens (deux teintes
@@ -60,6 +62,10 @@ function categoryAxis(labels: string[], display: (label: string) => string): Par
     tickmode: "array",
     tickvals: labels,
     ticktext: labels.map(display),
+    // Graduations invisibles : elles écartent les libellés du tracé.
+    ticks: "outside",
+    ticklen: 5,
+    tickcolor: "transparent",
   };
 }
 
@@ -414,6 +420,10 @@ export function crossFigure(
 }
 
 /** Matrice de corrélation : deux teintes opposées et un milieu neutre autour de zéro. */
+/** Le plus lisible sur la case. Plotly écrirait en gris, presque invisible vers r = 0,6. */
+const coefficientColor = (r: number | null) =>
+  r !== null && (r > 0.61 || r < -0.87) ? SURFACE : INK;
+
 export function correlationFigure(
   title: string,
   {
@@ -422,6 +432,8 @@ export function correlationFigure(
     pvalues,
   }: { variables: string[]; matrix: (number | null)[][]; pvalues: (number | null)[][] }
 ): Figure {
+  const labels = matrix.map((row) => row.map((r) => formatCoefficient(r, 2)));
+  const edge = variables.length - 0.5;
   return {
     title,
     data: [
@@ -440,17 +452,30 @@ export function correlationFigure(
           [1, "#233354"],
         ],
         colorbar: { title: { text: "r" } },
-        text: matrix.map((row) => row.map((r) => formatCoefficient(r, 2))),
-        texttemplate: "%{text}",
+        text: labels,
         customdata: pvalues.map((row, i) => row.map((p, j) => (i === j ? "" : formatPEquals(p)))),
         hovertemplate: "%{y} × %{x}<br>r = %{text}<br>%{customdata}<extra></extra>",
         hoverongaps: false,
       },
+      {
+        type: "scatter",
+        mode: "text",
+        x: variables.flatMap(() => variables),
+        y: variables.flatMap((name) => variables.map(() => name)),
+        text: labels.flat(),
+        textfont: { color: matrix.flat().map(coefficientColor), size: 12 },
+        hoverinfo: "skip",
+        showlegend: false,
+      },
     ],
     layout: {
-      xaxis: categoryAxis(variables, wrap),
-      yaxis: { ...categoryAxis(variables, shorten), autorange: "reversed" },
+      xaxis: { ...categoryAxis(variables, wrap), range: [-0.5, edge] },
+      yaxis: { ...categoryAxis(variables, shorten), range: [edge, -0.5] },
       margin: { l: 8, r: 8, t: 8, b: 8 },
     },
+    // Libellés et échelle, puis de quoi écrire « -0,62 » dans chaque case.
+    minWidth: 220 + 44 * variables.length,
+    height: Math.max(480, 120 + 26 * variables.length),
+    printHeight: Math.max(360, 100 + 30 * variables.length),
   };
 }

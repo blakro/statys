@@ -24,7 +24,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, NonNegativeInt
 
 try:
-    # Exécution en package (uvicorn api.index:app depuis web/).
+    # Exécution en package (uvicorn api.index:app depuis la racine).
     from api._bivariate import (
         categorical_categorical,
         categorical_numeric,

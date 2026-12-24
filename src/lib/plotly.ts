@@ -18,6 +18,8 @@ export interface Figure {
   layout: Partial<Layout>;
   /** Hauteur imposée par le contenu, en pixels ; à défaut, celle de l'emplacement. */
   height?: number;
+  /** Largeur sous laquelle la figure défile plutôt que de devenir illisible, en pixels. */
+  minWidth?: number;
   /** Hauteur dans le rapport quand le contenu en demande peu, en pixels pour 900 de large. */
   printHeight?: number;
 }
@@ -93,14 +95,14 @@ const AXIS: Partial<LayoutAxis> = {
 };
 
 const BASE_LAYOUT: Partial<Layout> = {
-  font: { family: "var(--font-geist-sans), system-ui, sans-serif", size: 12, color: "#334155" },
-  paper_bgcolor: "rgba(0,0,0,0)",
-  plot_bgcolor: "rgba(0,0,0,0)",
+  // Hors de la page (image téléchargée, rapport), la police du site n'est pas disponible.
+  font: { family: "var(--font-geist-sans, Helvetica), Arial, sans-serif", size: 12, color: "#334155" },
+  paper_bgcolor: "#ffffff",
+  plot_bgcolor: "#ffffff",
   margin: { l: 56, r: 16, t: 8, b: 44 },
   separators: ", ", // virgule décimale, espace pour les milliers
   // Au-dessus du tracé : en dessous, la légende recouvrirait le titre de l'axe.
   legend: { orientation: "h", x: 0, y: 1.02, yanchor: "bottom" },
-  // Déduit du fond transparent, celui de la barre d'outils serait gris foncé.
   modebar: { bgcolor: "rgba(255,255,255,0.85)", color: "#94a3b8", activecolor: "#315493" },
 };
 
@@ -144,8 +146,6 @@ export async function figureToPng(figure: Figure, scale: number): Promise<string
   const layout = {
     ...completeLayout(figure.layout),
     ...size,
-    paper_bgcolor: "#ffffff",
-    plot_bgcolor: "#ffffff",
     font: { family: "Helvetica, Arial, sans-serif", size: 13, color: "#334155" },
   };
   return Plotly.toImage(

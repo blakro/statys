@@ -25,8 +25,10 @@ import re
 from jinja2 import Environment, BaseLoader, select_autoescape
 
 try:
+    from api._format import decimal
     from api._stats import UnusableData
 except ImportError:  # Exécution comme module isolé (fonction serverless Vercel).
+    from _format import decimal
     from _stats import UnusableData
 
 MAX_SECTIONS = 40
@@ -217,7 +219,7 @@ TEMPLATE = """<!DOCTYPE html>
   .interpretation { background: #f0f4fa; border-left: 3pt solid {{ branding.accent_color }}; padding: 3mm 4mm; margin: 4mm 0; page-break-inside: avoid; }
   .interpretation .label { font-size: 7.5pt; text-transform: uppercase; letter-spacing: 0.1em; color: #416cae; margin-bottom: 1mm; }
   figure { margin: 3mm 0; page-break-inside: avoid; text-align: center; }
-  figure img { max-width: 100%; max-height: 95mm; }
+  figure img { max-width: 100%; max-height: 150mm; }
   figcaption { font-size: 8pt; color: #64748b; margin-top: 1mm; }
 
   .unsplit { page-break-inside: avoid; }
@@ -248,7 +250,7 @@ TEMPLATE = """<!DOCTYPE html>
   <div class="meta">
     {% if branding.author %}<div>Préparé par : {{ branding.author }}</div>{% endif %}
     <div>{% if context.location %}{{ context.location }}, le {% endif %}{{ generated_date }}</div>
-    <div>Source : {{ context.file_name }} — {{ context.row_count }} lignes, {{ context.column_count }} colonnes</div>
+    <div>Source : {{ context.file_name }} — {{ context.row_count|plural("ligne") }}, {{ context.column_count|plural("colonne") }}</div>
     {% if currency %}<div>Devise : {{ currency.label }} — {{ currency.name }}</div>{% endif %}
     <div class="confidential">Document confidentiel — secret bancaire (UEMOA / BCEAO)</div>
   </div>
@@ -271,7 +273,7 @@ TEMPLATE = """<!DOCTYPE html>
   {% if context.exec_note %}<p>{{ context.exec_note }}</p>{% endif %}
   <p>Ce rapport présente {{ sections|length }} analyse{{ "s" if sections|length > 1 else "" }}
   réalisée{{ "s" if sections|length > 1 else "" }} sur le jeu de données
-  « {{ context.file_name }} » ({{ context.row_count }} lignes). Les tests statistiques ont été
+  {{ "« " ~ context.file_name ~ " »" }} ({{ context.row_count|plural("ligne") }}). Les tests statistiques ont été
   sélectionnés automatiquement selon les conditions vérifiées sur les données (normalité,
   homogénéité des variances, effectifs attendus) — le détail figure en méthodologie.</p>
   <ul>
@@ -337,7 +339,7 @@ TEMPLATE = """<!DOCTYPE html>
     <thead><tr><th>Paramètre</th><th class="num">Valeur</th></tr></thead>
     <tbody>
       <tr><td>Fichier source</td><td class="num">{{ context.file_name }}</td></tr>
-      <tr><td>Lignes</td><td class="num">{{ context.row_count }}</td></tr>
+      <tr><td>Lignes</td><td class="num">{{ context.row_count|decimal(0) }}</td></tr>
       <tr><td>Colonnes</td><td class="num">{{ context.column_count }}</td></tr>
       {% if context.import_options %}<tr><td>Options d'import</td><td class="num">{{ context.import_options }}</td></tr>{% endif %}
       {% if currency %}<tr><td>Devise</td><td class="num">{{ currency.label }} — {{ currency.name }}</td></tr>{% endif %}
@@ -426,8 +428,8 @@ def build_report_html(payload: dict) -> str:
 
     from markupsafe import Markup
 
-    env = Environment(loader=BaseLoader(), autoescape=select_autoescape(["html"]))
-    env.filters["currency"] = format_currency
+    env = Environment(loader=BaseLoader(), autoescape=select_autoescape(["html"]), finalize=_non_breaking)
+    env.filters |= {"currency": format_currency, "decimal": decimal, "plural": _plural}
     template = env.from_string(TEMPLATE)
     return template.render(
         branding=branding,
@@ -442,6 +444,19 @@ def build_report_html(payload: dict) -> str:
         max_unsplit_rows=MAX_UNSPLIT_ROWS,
         versions={"python": platform.python_version(), "scipy": scipy.__version__},
     )
+
+
+def _plural(count: int, noun: str) -> str:
+    """« 1 ligne », « 12 345 lignes »."""
+    return f"{decimal(count, 0)} {noun}{'s' if count > 1 else ''}"
+
+
+def _non_breaking(value: object) -> object:
+    """Espaces insécables : ni guillemet, ni deux-points, ni « = » seuls au bout d'une ligne."""
+    if type(value) is not str:  # nombre, ou balisage déjà sûr
+        return value
+    text = re.sub(r" (?=[»:;!?])", "\u00a0", value.replace("« ", "«\u00a0"))
+    return re.sub(r" ([=<]) ", "\u00a0\\1\u00a0", text)
 
 
 def _safe_color(value: str | None) -> str:

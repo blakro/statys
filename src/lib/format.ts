@@ -82,3 +82,11 @@ export function formatDay(d: Date): string {
 export function plural(n: number, singular: string, pluralForm = `${singular}s`): string {
   return `${formatCount(n)} ${n >= 2 ? pluralForm : singular}`;
 }
+
+/** Espaces insécables : ni guillemet, ni deux-points, ni « = » seuls au bout d'une ligne. */
+export function nonBreaking(text: string): string {
+  return text
+    .replace(/« /g, "«\u00a0")
+    .replace(/ (?=[»:;!?])/g, "\u00a0")
+    .replace(/ ([=<]) /g, "\u00a0$1\u00a0");
+}
