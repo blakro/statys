@@ -12,6 +12,7 @@ import {
   formatNumber,
   formatP,
   formatPEquals,
+  formatStatistic,
   plural,
 } from "@/lib/format";
 import { boxStats } from "@/lib/numbers";
@@ -71,11 +72,8 @@ export function CategoricalNumeric({
 
   const section = useMemo(() => {
     if (!result) return null;
-    const { test, effect_size: effect, assumptions, sample, ks } = result;
+    const { test, effect_size: effect, assumptions, sample, ks, posthoc } = result;
     const { levene } = assumptions.homogeneity;
-    const statistic =
-      `statistique = ${formatNumber(test.statistic)}` +
-      (test.df === null ? "" : `, ddl = ${test.df}`);
     return {
       id: `cn:${categoricalName}|${numericName}`,
       kind: "bivariate-cn" as const,
@@ -109,7 +107,10 @@ export function CategoricalNumeric({
               "Homogénéité des variances (Levene)",
               `${formatPEquals(levene.pvalue)} — ${levene.homogeneous ? "homogènes" : "non homogènes"}`,
             ],
-            ["Test appliqué", `${test.name} — ${statistic}, ${formatPEquals(test.pvalue)}`],
+            [
+              "Test appliqué",
+              `${test.name} — ${formatStatistic("statistique", test)}, ${formatPEquals(test.pvalue)}`,
+            ],
             [
               "Taille d'effet",
               `${effect.name} = ${formatCoefficient(effect.value)} (effet ${effect.magnitude})`,
@@ -121,6 +122,9 @@ export function CategoricalNumeric({
                     `D = ${formatCoefficient(ks.statistic)}, ${formatPEquals(ks.pvalue)}`,
                   ],
                 ]
+              : []),
+            ...(result.dropped_groups.length > 0
+              ? [["Modalités écartées (moins de 3 valeurs)", result.dropped_groups.join(", ")]]
               : []),
           ],
         },
@@ -136,6 +140,27 @@ export function CategoricalNumeric({
             formatNumber(g.std),
           ]),
         },
+        ...(posthoc
+          ? [
+              {
+                title: `Comparaisons deux à deux (${posthoc.method})`,
+                columns: [
+                  "Groupe A",
+                  "Groupe B",
+                  `Écart de ${posthoc.measure} (A − B)`,
+                  "p ajustée",
+                  "Différence",
+                ],
+                rows: posthoc.pairs.map((pair) => [
+                  pair.a,
+                  pair.b,
+                  formatNumber(pair.difference),
+                  formatP(pair.pvalue),
+                  pair.significant ? "significative" : "non significative",
+                ]),
+              },
+            ]
+          : []),
       ],
     };
   }, [result, categoricalName, numericName, prep]);
@@ -254,10 +279,7 @@ export function CategoricalNumeric({
           <h3 className="pt-2 font-semibold text-navy-950">3. Résultat du test</h3>
           <TestResult
             name={test.name}
-            statistic={
-              `statistique = ${formatNumber(test.statistic)}` +
-              (test.df === null ? "" : `, ddl = ${test.df}`)
-            }
+            statistic={formatStatistic("statistique", test)}
             pvalue={test.pvalue}
             effect={`${effect.name} = ${formatCoefficient(effect.value)}`}
             magnitude={effect.magnitude}
@@ -293,6 +315,13 @@ export function CategoricalNumeric({
             : undefined
         }
       />
+
+      {section.tables[2] && (
+        <TableCard
+          table={section.tables[2]}
+          note="Quels groupes diffèrent entre eux ? Les p-values tiennent compte du nombre de comparaisons."
+        />
+      )}
     </div>
   );
 }

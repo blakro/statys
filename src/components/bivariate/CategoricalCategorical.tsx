@@ -5,7 +5,14 @@ import { analysisKey, Dataset } from "@/lib/dataset";
 import { buildCrosstab, MAX_CROSS_MODALITIES } from "@/lib/bivariate-prep";
 import { fetchCategoricalCategorical } from "@/lib/api";
 import { crossFigure, CrossMode } from "@/lib/figures";
-import { formatCoefficient, formatCount, formatNumber, formatP, plural } from "@/lib/format";
+import {
+  formatCoefficient,
+  formatCount,
+  formatNumber,
+  formatP,
+  formatStatistic,
+  plural,
+} from "@/lib/format";
 import { useAnalysis } from "@/lib/use-analysis";
 import { AnalysisSkeleton } from "@/components/Skeleton";
 import {
@@ -79,10 +86,7 @@ export function CategoricalCategorical({
           columns: ["Élément", "Valeur"],
           rows: [
             ["Test", test.name + (test.reason ? ` (${test.reason})` : "")],
-            [
-              test.statistic_label,
-              formatNumber(test.statistic) + (test.df === null ? "" : ` — ddl = ${test.df}`),
-            ],
+            ["Statistique", formatStatistic(test.statistic_label, test)],
             ["p-value", formatP(test.pvalue)],
             ["V de Cramér", `${formatCoefficient(result.cramer_v)} (effet ${result.cramer_v_magnitude})`],
             ["Effectif attendu minimal", formatNumber(result.min_expected)],
@@ -151,15 +155,11 @@ export function CategoricalCategorical({
           <TestResult
             name={test.name}
             reason={test.reason}
-            statistic={
-              `${test.statistic_label} = ${formatNumber(test.statistic)}` +
-              (test.df === null ? "" : `, ddl = ${test.df}`)
-            }
+            statistic={formatStatistic(test.statistic_label, test)}
             pvalue={test.pvalue}
             effect={`V de Cramér = ${formatCoefficient(result.cramer_v)}`}
             magnitude={result.cramer_v_magnitude}
           />
-          {test.warning && <WarningNotice>{test.warning}</WarningNotice>}
           <dl className="grid grid-cols-2 gap-3">
             {[
               ["Effectif total (test)", formatCount(total)],

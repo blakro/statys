@@ -4,6 +4,7 @@ import re
 from pathlib import Path
 
 import numpy as np
+import pytest
 from fastapi.testclient import TestClient
 
 from index import MAX_ROWS, app
@@ -58,7 +59,33 @@ class TestBivarie:
         assert res.json()["matrix"][0][2] is None
         assert res.json()["matrix"][0][1] is not None
 
-    def test_refus_motive(self):
-        res = client.post("/api/py/bivariate/categorical-numeric", json={"groups": {"a": [1, 2, 3]}})
-        assert res.status_code == 422
-        assert isinstance(res.json()["detail"], str)
+    def test_rapport_des_cotes_infini(self):
+        """null, et non un JSON invalide : l'écran affiche « infini »."""
+        table = {"observed": [[8, 0], [1, 5]], "row_labels": ["a", "b"], "col_labels": ["x", "y"]}
+        res = client.post("/api/py/bivariate/categorical-categorical", json=table)
+        assert res.status_code == 200
+        assert res.json()["test"]["statistic"] is None
+
+
+@pytest.mark.parametrize(
+    ("path", "payload"),
+    [
+        ("bivariate/numeric-numeric", {"x": [1, 2], "y": [1, 2]}),
+        ("bivariate/numeric-numeric", {"x": [1, 1, 1], "y": [1, 2, 3]}),
+        ("bivariate/correlation-matrix", {"columns": {"a": [1, 2, 3]}}),
+        ("bivariate/correlation-matrix", {"columns": {"a": [1, 2], "b": [1, 2]}, "method": "autre"}),
+        ("bivariate/correlation-matrix", {"columns": {str(i): [1] for i in range(21)}}),
+        ("bivariate/categorical-numeric", {"groups": {"a": [1, 2, 3]}}),
+        ("bivariate/categorical-numeric", {"groups": {"a": [1, 1, 1], "b": [1, 1, 1], "c": [1, 1, 1]}}),
+        ("bivariate/categorical-numeric", {"groups": {str(i): [1, 2, 3] for i in range(31)}}),
+        ("bivariate/categorical-categorical", {"observed": [[0, 0], [1, 5]], "row_labels": ["a", "b"], "col_labels": ["x", "y"]}),
+        ("bivariate/categorical-categorical", {"observed": [[1, 5]], "row_labels": ["a"], "col_labels": ["x", "y"]}),
+        ("bivariate/categorical-categorical", {"observed": [[1] * 101], "row_labels": ["a"], "col_labels": ["x"]}),
+        ("report/pdf", {"branding": {}, "context": {}, "sections": []}),
+    ],
+)
+def test_refus_en_francais(path, payload):
+    """Ces messages sont affichés tels quels : une phrase complète, jamais celle d'une bibliothèque."""
+    res = client.post(f"/api/py/{path}", json=payload)
+    assert res.status_code == 422
+    assert re.fullmatch(r"(Il|La|Le|Une?|L'une|Moins|Méthode|Choisissez|Toutes|Trop|Chaque) .+\.", res.json()["detail"])

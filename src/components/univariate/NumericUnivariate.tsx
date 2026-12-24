@@ -5,21 +5,38 @@ import { analysisKey, Dataset } from "@/lib/dataset";
 import { numericValues } from "@/lib/bivariate-prep";
 import { fetchUnivariateNumeric, NumericStats } from "@/lib/api";
 import { boxFigure, histogramFigure, qqFigure, sequenceFigure } from "@/lib/figures";
-import { formatCoefficient, formatNumber, formatP, formatPEquals, plural } from "@/lib/format";
+import {
+  formatCoefficient,
+  formatCount,
+  formatInterval,
+  formatNumber,
+  formatP,
+  formatPEquals,
+  formatPercent,
+  plural,
+} from "@/lib/format";
 import { boxStats } from "@/lib/numbers";
 import { useAnalysis } from "@/lib/use-analysis";
 import { AnalysisSkeleton } from "@/components/Skeleton";
 import { ErrorNotice, FigureCard, useReportEntry } from "@/components/AnalysisParts";
 
 /** Indicateurs descriptifs, regroupés comme à l'écran ; le rapport les met bout à bout. */
-function describeStats({ central, dispersion, position }: NumericStats) {
+function describeStats({ n, central, dispersion, position, outliers }: NumericStats) {
+  const share = (count: number) => formatPercent((count / n) * 100);
   return [
     {
-      title: "Tendance centrale",
+      title: "Somme et tendance centrale",
       rows: [
+        ["Somme", formatNumber(central.sum)],
         ["Moyenne", formatNumber(central.mean)],
+        ["IC 95 % de la moyenne", formatInterval(central.ci95)],
         ["Médiane", formatNumber(central.median)],
-        ["Mode", formatNumber(central.mode)],
+        [
+          "Mode (part des valeurs)",
+          central.mode === null
+            ? "—"
+            : `${formatNumber(central.mode)} (${share(central.mode_count)})`,
+        ],
       ],
     },
     {
@@ -29,7 +46,8 @@ function describeStats({ central, dispersion, position }: NumericStats) {
         ["Variance", formatNumber(dispersion.variance)],
         ["Écart interquartile (IQR)", formatNumber(dispersion.iqr)],
         ["Étendue", formatNumber(dispersion.range)],
-        ["Coefficient de variation", formatNumber(dispersion.cv)],
+        ["Coefficient de variation", formatPercent(dispersion.cv && dispersion.cv * 100)],
+        ["Valeurs atypiques", `${formatCount(outliers)} (${share(outliers)})`],
       ],
     },
     {

@@ -8,6 +8,7 @@ import {
   formatP,
   formatPEquals,
   formatPercent,
+  formatStatistic,
   plural,
 } from "../format";
 
@@ -64,6 +65,15 @@ describe("autres formats", () => {
     expect(formatCoefficient(null)).toBe("—");
     expect(formatInterval([1.5, 2000.123])).toBe(nb("[1,5_; 2_000,12]"));
     expect(formatInterval(null)).toBe("—");
+  });
+
+  it("statistique d'un test et degrés de liberté", () => {
+    expect(formatStatistic("χ²", { statistic: 12.34567, df: [4] })).toBe("χ² = 12,3457, ddl = 4");
+    expect(formatStatistic("F", { statistic: 5.1, df: [2, 117.25] })).toBe(
+      nb("F = 5,1, ddl = 2_; 117,25")
+    );
+    expect(formatStatistic("U", { statistic: 12, df: null })).toBe("U = 12");
+    expect(formatStatistic("odds ratio", { statistic: null, df: null })).toBe("odds ratio = infini");
   });
 
   it("accorde au pluriel à partir de 2", () => {

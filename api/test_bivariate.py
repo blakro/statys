@@ -6,6 +6,7 @@ Tests unitaires de l'analyse bivariée — en particulier l'arbre de décision
 """
 
 import math
+import re
 
 import numpy as np
 import pytest
@@ -21,6 +22,13 @@ from _bivariate import (
 )
 
 rng = np.random.default_rng(42)
+
+
+@pytest.fixture(autouse=True)
+def fresh_rng():
+    """Mêmes tirages pour chaque test, quels que soient l'ordre et la sélection."""
+    global rng
+    rng = np.random.default_rng(42)
 
 
 class TestCorrelations:
@@ -55,6 +63,26 @@ class TestCorrelations:
             correlations([1, 2], [1, 2])
         with pytest.raises(ValueError):
             correlations([1, 1, 1, 1], [1, 2, 3, 4])
+
+    def test_pente_minuscule_conservee(self):
+        # Un taux (%) selon un montant en FCFA : la pente se joue à la huitième décimale.
+        x = rng.uniform(1e6, 4e7, 200)
+        res = correlations(list(x), list(14 - 4.4e-8 * x))
+        assert res["regression"]["slope"] == pytest.approx(-4.4e-8, rel=1e-6)
+
+    def test_interpretation_en_francais(self):
+        x = list(rng.normal(size=100))
+        text = correlations(x, [v * 0.5 + e for v, e in zip(x, rng.normal(size=100))])["interpretation"]
+        assert re.search(r"r de Pearson = 0,\d+, p\u00a0[=<]\u00a00,\d+", text)
+        assert not re.search(r"\d\.\d", text)
+
+    def test_signale_l_effet_des_valeurs_extremes(self):
+        # Sans lien, mais une observation aberrante sur les deux variables gonfle Pearson.
+        x, y = list(rng.normal(size=60)) + [40.0], list(rng.normal(size=60)) + [40.0]
+        assert "quelques valeurs extrêmes." in correlations(x, y)["interpretation"]
+        # Lien monotone très courbé : Pearson le sous-estime.
+        x = list(rng.uniform(0, 12, 80))
+        assert "n'est pas linéaire" in correlations(x, list(np.exp(x)))["interpretation"]
 
 
 class TestCorrelationMatrix:
@@ -151,6 +179,65 @@ class TestArbreDeDecision:
         assert res["ks"] is not None
         assert res["ks"]["different"] is True
 
+    def test_degres_de_liberte_en_nombres(self):
+        # Mis en forme côté navigateur, avec une virgule décimale.
+        normal = [list(rng.normal(10 + i, 1 + 4 * i, 60)) for i in range(3)]
+        assert categorical_numeric(dict(zip("AB", normal)))["test"]["df"][0] == pytest.approx(66, abs=8)
+        df1, df2 = categorical_numeric(dict(zip("ABC", normal)))["test"]["df"]
+        assert df1 == 2 and 80 < df2 < 118
+
+    def test_valeurs_toutes_identiques(self):
+        for labels in ("AB", "ABC"):
+            with pytest.raises(ValueError, match="Toutes les valeurs sont identiques"):
+                categorical_numeric({label: [5.0] * 4 for label in labels})
+
+    def test_groupes_constants_mais_differents(self):
+        res = categorical_numeric({"A": [1.0] * 6, "B": [2.0] * 6})
+        assert res["assumptions"]["homogeneous"] is True
+        assert res["test"]["pvalue"] < 0.01
+
+
+class TestSensDeLEffet:
+    """Un effet positif place le premier groupe au-dessus, quel que soit le test."""
+
+    @pytest.mark.parametrize("draw", [lambda m: rng.normal(m, 1, 80), lambda m: m * rng.exponential(1, 80)])
+    def test_signe_et_phrase(self, draw):
+        low, high = list(draw(1)), list(draw(4))
+        res = categorical_numeric({"Haut": high, "Bas": low})
+        assert res["effect_size"]["value"] > 0.3
+        assert "plus élevées pour « Haut »" in res["interpretation"]
+        res = categorical_numeric({"Bas": low, "Haut": high})
+        assert res["effect_size"]["value"] < -0.3
+        assert "plus élevées pour « Haut »" in res["interpretation"]
+
+    def test_effet_negligeable_mais_significatif(self):
+        a = rng.normal(0, 1, 60_000)
+        text = categorical_numeric({"A": list(a), "B": list(a + 0.05)})["interpretation"]
+        assert "Différence significative" in text and "très faible" in text
+
+
+class TestComparaisonsDeuxADeux:
+    @pytest.mark.parametrize(
+        ("method", "spreads", "skewed"),
+        [("Tukey-Kramer", (1, 1, 1), False), ("Games-Howell", (1, 1, 6), False), ("Dunn", (1, 1, 1), True)],
+    )
+    def test_methode_suivant_le_test_global(self, method, spreads, skewed):
+        noise = rng.exponential if skewed else (lambda s, n: rng.normal(0, s, n))
+        g = {name: list(shift + noise(s, 90)) for name, shift, s in zip("ABC", (0, 0, 4), spreads)}
+        res = categorical_numeric(g)
+        assert res["posthoc"]["method"].startswith(method)
+        pairs = res["posthoc"]["pairs"]
+        assert {(p["a"], p["b"]) for p in pairs if p["significant"]} == {("A", "C"), ("B", "C")}
+        # De la plus nette à la moins nette ; écart = premier groupe moins second.
+        assert [p["pvalue"] for p in pairs] == sorted(p["pvalue"] for p in pairs)
+        assert pairs[0]["difference"] < 0
+        assert "2 paires sur 3 diffèrent" in res["interpretation"]
+
+    def test_absentes_sans_difference_globale(self):
+        x = list(rng.normal(0, 1, 50))
+        assert categorical_numeric({"A": x, "B": x, "C": x})["posthoc"] is None
+        assert categorical_numeric({"A": x, "B": [v + 9 for v in x]})["posthoc"] is None
+
 
 class TestWelchAnova:
     def test_identite_avec_t_de_welch_pour_2_groupes(self):
@@ -181,6 +268,30 @@ class TestCohenD:
         assert _cohen_d(a, b) == pytest.approx(-1.0)
 
 
+def exact_chi2_pvalue(observed):
+    """p-value exacte du Khi-deux pour un tableau 3×3, par énumération des tableaux de mêmes totaux."""
+    table = np.array(observed)
+    rows, cols, n = table.sum(1), table.sum(0), table.sum()
+    expected = np.outer(rows, cols) / n
+
+    def chi2(t):
+        return ((t - expected) ** 2 / expected).sum()
+
+    total = reached = 0.0
+    for a in range(rows[0] + 1):
+        for b in range(rows[0] - a + 1):
+            for c in range(rows[1] + 1):
+                for d in range(rows[1] - c + 1):
+                    t = np.array([[a, b, rows[0] - a - b], [c, d, rows[1] - c - d], [0, 0, 0]])
+                    t[2] = cols - t[0] - t[1]
+                    if (t[2] < 0).any():
+                        continue
+                    weight = math.exp(-sum(math.lgamma(v + 1) for v in t.ravel()))
+                    total += weight
+                    reached += weight * (chi2(t) >= chi2(table) - 1e-9)
+    return reached / total
+
+
 class TestContingence:
     def test_khi_deux_cas_connu(self):
         # Exemple classique : tableau 2×2 équilibré, association nette.
@@ -199,10 +310,40 @@ class TestContingence:
 
     def test_pas_de_fisher_pour_grand_tableau(self):
         res = categorical_categorical(
-            [[10, 2, 3], [4, 12, 5], [3, 4, 11]], ["A", "B", "C"], ["X", "Y", "Z"]
+            [[20, 4, 6], [8, 24, 10], [6, 8, 22]], ["A", "B", "C"], ["X", "Y", "Z"]
         )
         assert res["test"]["name"].startswith("Khi-deux")
-        assert res["test"]["df"] == 4
+        assert res["min_expected"] >= 5
+        assert res["test"]["df"] == [4]
+
+    def test_p_value_simulee_si_attendu_faible(self):
+        # Tableau épars : l'approximation du Khi-deux conclut à tort à une association
+        # (p = 0,017, contre 0,318 en énumérant tous les tableaux de mêmes totaux).
+        table = [[1, 9, 0], [0, 0, 1], [0, 1, 0]]
+        assert sps.chi2_contingency(table).pvalue < 0.02
+        res = categorical_categorical(table, ["A", "B", "C"], ["X", "Y", "Z"])
+        assert "Aucune association significative" in res["interpretation"]
+        assert res["test"]["name"] == "Khi-deux d'indépendance, p-value simulée"
+        assert "9\u00a0999 tableaux simulés" in res["test"]["reason"]
+        assert res["test"]["df"] is None
+        assert res["test"]["pvalue"] == pytest.approx(exact_chi2_pvalue(table), abs=0.015)
+        # Graine fixe : même fichier, même résultat.
+        assert res == categorical_categorical(table, ["A", "B", "C"], ["X", "Y", "Z"])
+
+    def test_combinaison_mise_en_avant(self):
+        # En 2×2 les quatre résidus se valent : on cite une combinaison sur-représentée.
+        text = categorical_categorical([[10, 30], [30, 10]], ["H", "F"], ["Oui", "Non"])["interpretation"]
+        assert "« H × Non »" in text and "30 observations, contre 20 attendues" in text
+
+    def test_rapport_des_cotes_infini(self):
+        res = categorical_categorical([[8, 0], [1, 5]], ["A", "B"], ["X", "Y"])
+        assert res["test"]["name"] == "Test exact de Fisher"
+        assert math.isnan(res["test"]["statistic"])
+
+    def test_tableaux_refuses(self):
+        for table, rows in ([[[0, 0], [1, 5]], "AB"], [[[1, 2], [3]], "AB"], [[[1, 2]], "A"], [[[1, 2], [3, 4]], "A"]):
+            with pytest.raises(ValueError, match=r"^[A-ZÀ-Ü].*\.$"):
+                categorical_categorical(table, list(rows), ["X", "Y"])
 
     def test_residus_signent_l_association(self):
         res = categorical_categorical([[30, 10], [10, 30]], ["H", "F"], ["Oui", "Non"])

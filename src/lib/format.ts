@@ -64,6 +64,15 @@ export function formatInterval(bounds: readonly [Maybe, Maybe] | null | undefine
   return bounds ? `[${formatNumber(bounds[0])}\u00a0; ${formatNumber(bounds[1])}]` : "—";
 }
 
+/** Statistique d'un test et ses degrés de liberté : « F = 5,1, ddl = 2 ; 117 ». */
+export function formatStatistic(
+  label: string,
+  { statistic, df }: { statistic: number | null; df: number[] | null }
+): string {
+  const value = statistic === null ? "infini" : formatNumber(statistic);
+  return `${label} = ${value}${df ? `, ddl = ${df.map(formatNumber).join("\u00a0; ")}` : ""}`;
+}
+
 /** Jour : 31/12/2024. */
 export function formatDay(d: Date): string {
   return day.format(d);

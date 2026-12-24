@@ -17,7 +17,8 @@ import platform
 import numpy as np
 import scipy
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
-from pydantic import BaseModel, Field
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field, NonNegativeInt
 
 try:
     # Exécution en package (uvicorn api.index:app depuis web/).
@@ -28,7 +29,7 @@ try:
         correlations,
     )
     from api._report import PdfEngineUnavailable, render_pdf
-    from api._stats import univariate_numeric
+    from api._stats import UnusableData, univariate_numeric
 except ImportError:  # Exécution comme module isolé (fonction serverless Vercel).
     from _bivariate import (
         categorical_categorical,
@@ -37,7 +38,7 @@ except ImportError:  # Exécution comme module isolé (fonction serverless Verce
         correlations,
     )
     from _report import PdfEngineUnavailable, render_pdf
-    from _stats import univariate_numeric
+    from _stats import UnusableData, univariate_numeric
 
 # Même plafond que l'import côté navigateur (MAX_ROWS dans src/lib/parse.ts).
 MAX_ROWS = 500_000
@@ -47,6 +48,12 @@ app = FastAPI(
     docs_url="/api/py/docs",
     openapi_url="/api/py/openapi.json",
 )
+
+
+@app.exception_handler(UnusableData)
+def unusable_data(_request: Request, error: UnusableData) -> JSONResponse:
+    """Refus motivé : le navigateur affiche ce message tel quel."""
+    return JSONResponse({"detail": str(error)}, status_code=422)
 
 
 @app.get("/api/py/health")
@@ -67,9 +74,9 @@ async def float64_values(request: Request) -> np.ndarray:
     """
     body = await request.body()
     if len(body) > MAX_ROWS * 8:
-        raise HTTPException(status_code=413, detail="volume de données trop important")
+        raise HTTPException(status_code=413, detail="Il y a trop de données à analyser en une fois.")
     if len(body) % 8:
-        raise HTTPException(status_code=422, detail="corps de requête incomplet")
+        raise HTTPException(status_code=422, detail="Les données reçues sont incomplètes.")
     return np.frombuffer(body, dtype="<f8")
 
 
@@ -89,10 +96,7 @@ def api_univariate_numeric(values: np.ndarray = Depends(float64_values)) -> dict
     test de normalité (Shapiro-Wilk si n < 5000, sinon D'Agostino-Pearson)
     et données du QQ-plot.
     """
-    try:
-        return univariate_numeric(values)
-    except ValueError as e:
-        raise HTTPException(status_code=422, detail=str(e))
+    return univariate_numeric(values)
 
 
 class NumericPair(BaseModel):
@@ -105,10 +109,7 @@ class NumericPair(BaseModel):
 @app.post("/api/py/bivariate/numeric-numeric")
 def api_bivariate_numeric_numeric(payload: NumericPair) -> dict:
     """Corrélations Pearson / Spearman / Kendall (p-value + IC 95 %) et régression."""
-    try:
-        return correlations(payload.x, payload.y)
-    except ValueError as e:
-        raise HTTPException(status_code=422, detail=str(e))
+    return correlations(payload.x, payload.y)
 
 
 class CorrelationMatrixInput(BaseModel):
@@ -121,13 +122,10 @@ class CorrelationMatrixInput(BaseModel):
 @app.post("/api/py/bivariate/correlation-matrix")
 def api_correlation_matrix(payload: CorrelationMatrixInput) -> dict:
     if len(payload.columns) > 20:
-        raise HTTPException(status_code=422, detail="20 variables maximum dans la matrice")
+        raise HTTPException(status_code=422, detail="La matrice de corrélation accepte 20 variables au plus.")
     if sum(len(v) for v in payload.columns.values()) > 2_000_000:
-        raise HTTPException(status_code=422, detail="volume de données trop important")
-    try:
-        return correlation_matrix(payload.columns, payload.method)
-    except ValueError as e:
-        raise HTTPException(status_code=422, detail=str(e))
+        raise HTTPException(status_code=422, detail="Il y a trop de données à analyser en une fois.")
+    return correlation_matrix(payload.columns, payload.method)
 
 
 class GroupedValues(BaseModel):
@@ -141,34 +139,28 @@ class GroupedValues(BaseModel):
 def api_bivariate_categorical_numeric(payload: GroupedValues) -> dict:
     """
     Comparaison quantitative × qualitative avec sélection automatique du test
-    (Student / Welch / Mann-Whitney / ANOVA / ANOVA de Welch / Kruskal-Wallis)
-    et taille d'effet systématique.
+    (Student / Welch / Mann-Whitney / ANOVA / ANOVA de Welch / Kruskal-Wallis),
+    taille d'effet systématique et comparaisons deux à deux au-delà de deux groupes.
     """
     if sum(len(v) for v in payload.groups.values()) > MAX_ROWS:
-        raise HTTPException(status_code=422, detail="volume de données trop important")
-    try:
-        return categorical_numeric(payload.groups, payload.include_ks)
-    except ValueError as e:
-        raise HTTPException(status_code=422, detail=str(e))
+        raise HTTPException(status_code=422, detail="Il y a trop de données à analyser en une fois.")
+    return categorical_numeric(payload.groups, payload.include_ks)
 
 
 class ContingencyInput(BaseModel):
     """Tableau de contingence agrégé côté navigateur (aucune donnée individuelle)."""
 
-    observed: list[list[int]]
+    observed: list[list[NonNegativeInt]]
     row_labels: list[str]
     col_labels: list[str]
 
 
 @app.post("/api/py/bivariate/categorical-categorical")
 def api_bivariate_categorical_categorical(payload: ContingencyInput) -> dict:
-    """Khi-deux d'indépendance (ou Fisher exact si 2×2 avec attendu < 5), V de Cramér, résidus."""
+    """Khi-deux d'indépendance (Fisher exact ou p-value simulée si un attendu est < 5), V de Cramér, résidus."""
     if len(payload.observed) > 100 or any(len(r) > 100 for r in payload.observed):
-        raise HTTPException(status_code=422, detail="tableau de contingence trop grand")
-    try:
-        return categorical_categorical(payload.observed, payload.row_labels, payload.col_labels)
-    except ValueError as e:
-        raise HTTPException(status_code=422, detail=str(e))
+        raise HTTPException(status_code=422, detail="Le tableau de contingence dépasse 100 modalités par variable.")
+    return categorical_categorical(payload.observed, payload.row_labels, payload.col_labels)
 
 
 class ReportImage(BaseModel):
@@ -230,8 +222,6 @@ def api_report_pdf(payload: ReportInput) -> Response:
     """
     try:
         pdf = render_pdf(payload.model_dump())
-    except ValueError as e:
-        raise HTTPException(status_code=422, detail=str(e))
     except PdfEngineUnavailable as e:
         raise HTTPException(status_code=503, detail=str(e))
     filename = f"rapport-statys-{datetime.date.today().isoformat()}.pdf"

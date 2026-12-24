@@ -18,11 +18,20 @@ from typing import Any
 import numpy as np
 from scipy import stats as sps
 
+try:
+    from api._format import decimal, measure, p_equals, percent
+except ImportError:  # Exécution comme module isolé (fonction serverless Vercel).
+    from _format import decimal, measure, p_equals, percent
+
 # Seuil de bascule Shapiro-Wilk → D'Agostino-Pearson.
 SHAPIRO_MAX_N = 5000
 # Nombre maximal de points renvoyés pour le QQ-plot (sous-échantillonnage régulier).
 QQ_MAX_POINTS = 1000
 ALPHA = 0.05
+
+
+class UnusableData(ValueError):
+    """Données sur lesquelles le calcul n'a pas de sens. Le message est affiché tel quel."""
 
 
 def clean_values(values: list[Any] | np.ndarray) -> np.ndarray:
@@ -35,18 +44,33 @@ def clean_values(values: list[Any] | np.ndarray) -> np.ndarray:
     return values[np.isfinite(values)]
 
 
-def _round(x: float, digits: int = 6) -> float:
-    """Arrondi stable pour la sérialisation JSON (évite 0.30000000000000004)."""
+def _round(x: float, digits: int | None = None) -> float:
+    """
+    Arrondi stable pour la sérialisation JSON (évite 0.30000000000000004).
+
+    Sans `digits`, garde 15 chiffres significatifs plutôt qu'un nombre fixe de
+    décimales : la pente d'un taux selon un montant en FCFA vaut couramment
+    0,00000004 et serait arrondie à zéro.
+    """
     if not math.isfinite(x):
         return float("nan")
-    return float(round(float(x), digits))
+    return float(f"{x:.15g}") if digits is None else float(round(float(x), digits))
+
+
+def mean_ci95(x: np.ndarray) -> list[float] | None:
+    """Intervalle de confiance à 95 % de la moyenne (loi de Student)."""
+    if x.size < 2:
+        return None
+    half = float(sps.t.ppf(0.975, x.size - 1)) * float(np.std(x, ddof=1)) / math.sqrt(x.size)
+    mean = float(np.mean(x))
+    return [_round(mean - half), _round(mean + half)]
 
 
 def descriptive_stats(x: np.ndarray) -> dict:
     """Tendance centrale, dispersion et position d'une variable quantitative."""
     n = int(x.size)
     if n == 0:
-        raise ValueError("aucune valeur numérique exploitable")
+        raise UnusableData("Cette colonne ne contient aucune valeur numérique.")
 
     mean = float(np.mean(x))
     std = float(np.std(x, ddof=1)) if n > 1 else 0.0
@@ -60,9 +84,12 @@ def descriptive_stats(x: np.ndarray) -> dict:
     return {
         "n": n,
         "central": {
+            "sum": _round(float(np.sum(x))),
             "mean": _round(mean),
+            "ci95": mean_ci95(x),
             "median": _round(median),
             "mode": _round(mode) if mode is not None else None,
+            "mode_count": int(mode_result.count),
         },
         "dispersion": {
             "std": _round(std),
@@ -79,9 +106,11 @@ def descriptive_stats(x: np.ndarray) -> dict:
             "q3": _round(q3),
             "p10": _round(p10),
             "p90": _round(p90),
-            "skewness": _round(float(sps.skew(x, bias=False))) if n > 2 else None,
-            "kurtosis": _round(float(sps.kurtosis(x, bias=False))) if n > 3 else None,
+            "skewness": _round(float(sps.skew(x, bias=False))) if n > 2 and std > 0 else None,
+            "kurtosis": _round(float(sps.kurtosis(x, bias=False))) if n > 3 and std > 0 else None,
         },
+        # Au-delà des moustaches de la boîte (règle de Tukey : 1,5 écart interquartile).
+        "outliers": int(((x < q1 - 1.5 * (q3 - q1)) | (x > q3 + 1.5 * (q3 - q1))).sum()),
     }
 
 
@@ -138,43 +167,58 @@ def qq_plot_data(x: np.ndarray) -> dict | None:
 
 
 def interpret_numeric(stats_block: dict, normality: dict | None) -> str:
-    """Phrase d'interprétation générée automatiquement (reprise dans le rapport PDF)."""
-    parts: list[str] = []
+    """Phrases d'interprétation, reprises dans le rapport PDF."""
+    if normality is None:
+        return "Le test de normalité demande au moins 3 valeurs, qui ne soient pas toutes identiques."
 
-    if normality is not None:
-        if normality["normal"]:
-            parts.append(
-                f"Le test de {normality['test']} ne rejette pas l'hypothèse de normalité "
-                f"(p = {normality['pvalue']:.3g} > {normality['alpha']})."
-            )
-        else:
-            parts.append(
-                f"La distribution s'écarte significativement de la loi normale "
-                f"selon le test de {normality['test']} (p = {normality['pvalue']:.3g} ≤ {normality['alpha']})."
-            )
-    else:
-        parts.append("Échantillon trop petit ou constant : test de normalité non applicable.")
-
+    n = stats_block["n"]
+    central = stats_block["central"]
     skew = stats_block["position"]["skewness"]
-    if skew is not None:
-        if skew > 1:
-            parts.append("La distribution est fortement étalée vers la droite (asymétrie positive).")
-        elif skew < -1:
-            parts.append("La distribution est fortement étalée vers la gauche (asymétrie négative).")
-        elif abs(skew) > 0.5:
-            parts.append("La distribution présente une asymétrie modérée.")
-        else:
-            parts.append("La distribution est approximativement symétrique.")
+    outliers = stats_block["outliers"]
+    test = f"selon le test de {normality['test']} ({p_equals(normality['pvalue'])})"
 
+    if normality["normal"]:
+        parts = [f"La distribution est compatible avec la loi normale {test}."]
+    elif n < SHAPIRO_MAX_N:
+        parts = [f"La distribution s'écarte significativement de la loi normale {test}."]
+    else:
+        parts = [
+            f"La distribution s'écarte significativement de la loi normale {test} ; avec autant de "
+            "valeurs, c'est vrai du moindre écart, et le QQ-plot montre s'il est important."
+        ]
+
+    if abs(skew) <= 0.5:
+        parts.append("Elle est à peu près symétrique.")
+    elif abs(skew) <= 1:
+        parts.append("Elle présente une asymétrie modérée.")
+    else:
+        side, extremes = ("droite", "élevées") if skew > 0 else ("gauche", "faibles")
+        sentence = f"Elle est fortement étalée vers la {side}"
+        if (central["mean"] - central["median"]) * skew > 0:
+            sentence += (
+                f" : quelques valeurs {extremes} éloignent la moyenne ({measure(central['mean'])}) "
+                f"de la médiane ({measure(central['median'])}), plus proche du cas courant"
+            )
+        parts.append(f"{sentence}.")
+
+    if stats_block["dispersion"]["iqr"] == 0:
+        # La moitié centrale des valeurs est identique : impayés nuls, par exemple.
+        parts.append(
+            f"{percent(central['mode_count'] / n)} des valeurs sont égales à {measure(central['mode'])} : "
+            "mieux vaut décrire à part celles qui en diffèrent."
+        )
+    elif outliers:
+        verb = "sont atypiques" if outliers > 1 else "est atypique"
+        parts.append(
+            f"{decimal(outliers, 0)} valeur{'s' if outliers > 1 else ''} ({percent(outliers / n)}) {verb}, "
+            "à plus de 1,5 écart interquartile de la boîte : à vérifier avant d'interpréter la moyenne."
+        )
     return " ".join(parts)
 
 
 def univariate_numeric(values: list[Any] | np.ndarray) -> dict:
     """Analyse univariée complète d'une variable quantitative."""
     x = clean_values(values)
-    if x.size == 0:
-        raise ValueError("aucune valeur numérique exploitable")
-
     stats_block = descriptive_stats(x)
     normality = normality_test(x)
     return {

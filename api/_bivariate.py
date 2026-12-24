@@ -6,10 +6,11 @@ Trois familles, conformes au brief :
   intervalle de confiance, régression linéaire, matrice de corrélation ;
 - qualitatif × quantitatif : SÉLECTION AUTOMATIQUE du test via l'arbre de
   décision (normalité par groupe → homogénéité des variances → test),
-  avec taille d'effet systématique ;
-- qualitatif × qualitatif : Khi-deux d'indépendance (bascule automatique sur
-  Fisher exact si 2×2 avec effectif attendu < 5), V de Cramér, résidus
-  standardisés ajustés par cellule.
+  avec taille d'effet systématique et, au-delà de deux groupes, comparaisons
+  deux à deux (_posthoc.py) ;
+- qualitatif × qualitatif : Khi-deux d'indépendance, remplacé dès qu'un
+  effectif attendu est < 5 par Fisher exact (2×2) ou par une p-value simulée,
+  V de Cramér, résidus standardisés ajustés par cellule.
 """
 
 from __future__ import annotations
@@ -20,11 +21,14 @@ import numpy as np
 from scipy import stats as sps
 
 try:
-    from api._stats import SHAPIRO_MAX_N, _round, clean_values
+    from api._format import decimal, measure, p_equals, percent
+    from api._posthoc import dunn_holm, games_howell, tukey_kramer
+    from api._stats import ALPHA, SHAPIRO_MAX_N, UnusableData, _round, clean_values, mean_ci95
 except ImportError:  # Exécution comme module isolé (fonction serverless Vercel).
-    from _stats import SHAPIRO_MAX_N, _round, clean_values
+    from _format import decimal, measure, p_equals, percent
+    from _posthoc import dunn_holm, games_howell, tukey_kramer
+    from _stats import ALPHA, SHAPIRO_MAX_N, UnusableData, _round, clean_values, mean_ci95
 
-ALPHA = 0.05
 Z95 = 1.959963984540054  # quantile 97,5 % de la loi normale
 
 
@@ -55,11 +59,16 @@ def correlations(x_raw: list, y_raw: list) -> dict:
     ]
     n = len(pairs)
     if n < 3:
-        raise ValueError("moins de 3 paires complètes : corrélation impossible")
+        raise UnusableData(
+            "Moins de 3 lignes ont une valeur pour les deux variables : la corrélation ne peut pas être calculée."
+        )
     x = np.array([p[0] for p in pairs])
     y = np.array([p[1] for p in pairs])
     if float(np.std(x)) == 0.0 or float(np.std(y)) == 0.0:
-        raise ValueError("une des deux variables est constante sur les paires complètes")
+        raise UnusableData(
+            "L'une des deux variables garde la même valeur sur toutes les lignes comparées : "
+            "la corrélation n'est pas définie."
+        )
 
     out: dict = {"n": n, "excluded": len(x_raw) - n}
 
@@ -98,32 +107,47 @@ def correlations(x_raw: list, y_raw: list) -> dict:
         "r_squared": _round(float(reg.rvalue) ** 2),
     }
 
-    r = out["pearson"]["r"]
-    strength = (
-        "forte" if abs(r) >= 0.5 else "modérée" if abs(r) >= 0.3 else "faible" if abs(r) >= 0.1 else "négligeable"
-    )
-    direction = "positive" if r > 0 else "négative"
-    if out["pearson"]["pvalue"] <= ALPHA:
-        out["interpretation"] = (
-            f"Corrélation linéaire {strength} et {direction} (r de Pearson = {r}, "
-            f"p = {out['pearson']['pvalue']:.3g}), significative au seuil de 5 %. "
-            f"La droite de régression explique {round(out['regression']['r_squared'] * 100, 1)} % de la variance."
+    out["interpretation"] = _interpret_correlations(out)
+    return out
+
+
+def _interpret_correlations(res: dict) -> str:
+    r, p = res["pearson"]["r"], res["pearson"]["pvalue"]
+    rho, p_rho = res["spearman"]["r"], res["spearman"]["pvalue"]
+    evidence = f"(r de Pearson = {decimal(r, 2)}, {p_equals(p)})"
+    if p <= ALPHA:
+        size = abs(r)
+        strength = "forte" if size >= 0.5 else "modérée" if size >= 0.3 else "faible" if size >= 0.1 else "négligeable"
+        text = (
+            f"Corrélation linéaire {strength} et {'positive' if r > 0 else 'négative'} {evidence}, "
+            f"significative au seuil de 5 %. La droite de régression explique "
+            f"{percent(res['regression']['r_squared'])} de la variance."
         )
     else:
-        out["interpretation"] = (
-            f"Aucune corrélation linéaire significative au seuil de 5 % "
-            f"(r de Pearson = {r}, p = {out['pearson']['pvalue']:.3g})."
+        text = f"Aucune corrélation linéaire significative au seuil de 5 % {evidence}."
+
+    # Les montants bancaires ont presque toujours quelques valeurs extrêmes : l'écart entre
+    # Pearson (valeurs) et Spearman (rangs) dit si elles faussent la conclusion.
+    if p_rho <= ALPHA and abs(rho) - abs(r) >= 0.1:
+        text += (
+            f" Sur les rangs, le lien est plus net (ρ de Spearman = {decimal(rho, 2)}) : la relation n'est pas "
+            "linéaire, ou quelques valeurs extrêmes la masquent."
         )
-    return out
+    elif p <= ALPHA and abs(r) - abs(rho) >= 0.1:
+        text += (
+            f" Sur les rangs, le lien est moins net (ρ de Spearman = {decimal(rho, 2)}) : il tient en partie à "
+            "quelques valeurs extrêmes."
+        )
+    return text
 
 
 def correlation_matrix(columns: dict[str, list], method: str = "pearson") -> dict:
     """Matrice de corrélation (paires complètes deux à deux)."""
     if method not in ("pearson", "spearman", "kendall"):
-        raise ValueError("méthode inconnue : " + method)
+        raise UnusableData(f"Méthode de corrélation inconnue : {method}.")
     names = list(columns.keys())
     if len(names) < 2:
-        raise ValueError("au moins deux variables quantitatives sont nécessaires")
+        raise UnusableData("Choisissez au moins deux variables quantitatives.")
 
     arrays = {}
     for name in names:
@@ -204,22 +228,140 @@ def _welch_anova(groups: list[np.ndarray]) -> tuple[float, float, float, float]:
     return F, df1, df2, p
 
 
-def _effect_label(name: str, value: float) -> str:
-    """Qualification conventionnelle (Cohen) de la taille d'effet."""
-    v = abs(value)
-    if name == "d de Cohen":
-        levels = (0.2, 0.5, 0.8)
-    elif name in ("êta carré (η²)", "epsilon carré (ε²)"):
-        levels = (0.01, 0.06, 0.14)
-    else:  # corrélation bisériale de rang
-        levels = (0.1, 0.3, 0.5)
-    if v < levels[0]:
-        return "négligeable"
-    if v < levels[1]:
-        return "petit"
-    if v < levels[2]:
-        return "moyen"
-    return "grand"
+#: Seuils conventionnels (Cohen) : petit, moyen, grand.
+EFFECT_LEVELS = {
+    "d de Cohen": (0.2, 0.5, 0.8),
+    "corrélation bisériale de rang": (0.1, 0.3, 0.5),
+    "êta carré (η²)": (0.01, 0.06, 0.14),
+    "epsilon carré (ε²)": (0.01, 0.06, 0.14),
+    "V de Cramér": (0.1, 0.3, 0.5),
+}
+
+
+def _effect(name: str, value: float) -> dict:
+    """Taille d'effet et sa qualification."""
+    small, medium, large = EFFECT_LEVELS[name]
+    size = abs(value)
+    magnitude = (
+        "négligeable" if size < small else "petit" if size < medium else "moyen" if size < large else "grand"
+    )
+    return {"name": name, "value": _round(float(value)), "magnitude": magnitude}
+
+
+def _describe_effect(effect: dict, significant: bool) -> str:
+    text = f"Taille d'effet : {effect['name']} = {decimal(effect['value'], 2)} (effet {effect['magnitude']})."
+    if significant and effect["magnitude"] == "négligeable":
+        text += " Le lien est établi mais très faible : c'est surtout le nombre d'observations qui le rend visible."
+    return text
+
+
+def _test(name: str, statistic: float, pvalue: float, df: list[float] | None) -> dict:
+    return {
+        "name": name,
+        "statistic": _round(float(statistic)),
+        "pvalue": float(pvalue),
+        "df": None if df is None else [_round(float(v), 2) for v in df],
+    }
+
+
+def _compare_two(a: np.ndarray, b: np.ndarray, normal: bool, homogeneous: bool) -> tuple[dict, dict]:
+    """Test et taille d'effet pour deux groupes. Un effet positif place `a` au-dessus de `b`."""
+    if normal:
+        res = sps.ttest_ind(a, b, equal_var=homogeneous)
+        name = "t de Student (échantillons indépendants)" if homogeneous else "t de Welch"
+        return _test(name, res.statistic, res.pvalue, [res.df]), _effect("d de Cohen", _cohen_d(a, b))
+    res = sps.mannwhitneyu(a, b, alternative="two-sided")
+    # Part des paires où `a` dépasse `b`, moins part des paires inverses.
+    rank_biserial = 2 * res.statistic / (a.size * b.size) - 1
+    return (
+        _test("Mann-Whitney (somme des rangs)", res.statistic, res.pvalue, None),
+        _effect("corrélation bisériale de rang", rank_biserial),
+    )
+
+
+def _compare_many(groups: list[np.ndarray], normal: bool, homogeneous: bool) -> tuple[dict, dict]:
+    """Test et taille d'effet pour plus de deux groupes."""
+    k = len(groups)
+    pooled = np.concatenate(groups)
+    n = pooled.size
+    if not normal:
+        res = sps.kruskal(*groups)
+        # Corrigé du biais : proche de 0, et non de (k − 1)/(n − 1), quand rien ne distingue les groupes.
+        epsilon2 = max(0.0, (res.statistic - k + 1) / (n - k))
+        return (
+            _test("Kruskal-Wallis", res.statistic, res.pvalue, [k - 1]),
+            _effect("epsilon carré (ε²)", epsilon2),
+        )
+    if homogeneous:
+        res = sps.f_oneway(*groups)
+        test = _test("ANOVA à un facteur", res.statistic, res.pvalue, [k - 1, n - k])
+    else:
+        f, df1, df2, p = _welch_anova(groups)
+        test = _test("ANOVA de Welch", f, p, [df1, df2])
+    # Part de la variance totale due aux écarts entre groupes.
+    grand_mean = pooled.mean()
+    between = sum(g.size * (g.mean() - grand_mean) ** 2 for g in groups)
+    return test, _effect("êta carré (η²)", between / ((pooled - grand_mean) ** 2).sum())
+
+
+def _compare_pairs(labels: list[str], groups: list[np.ndarray], normal: bool, homogeneous: bool) -> dict:
+    """Comparaisons deux à deux dans le prolongement du test global, de la plus nette à la moins nette."""
+    if not normal:
+        method, pvalues = "Dunn, correction de Holm", dunn_holm(groups)
+    elif homogeneous:
+        method, pvalues = "Tukey-Kramer", tukey_kramer(groups)
+    else:
+        method, pvalues = "Games-Howell", games_howell(groups)
+    centers = [float(np.mean(g) if normal else np.median(g)) for g in groups]
+    pairs = [
+        {
+            "a": labels[i],
+            "b": labels[j],
+            "difference": _round(centers[i] - centers[j]),
+            "pvalue": float(p),
+            "significant": bool(p <= ALPHA),
+        }
+        for i, j, p in zip(*np.triu_indices(len(groups), 1), pvalues)
+    ]
+    pairs.sort(key=lambda pair: (pair["pvalue"], -abs(pair["difference"])))
+    return {"method": method, "measure": "moyenne" if normal else "médiane", "pairs": pairs}
+
+
+def _interpret_groups(stats: list[dict], normal: bool, test: dict, effect: dict, posthoc: dict | None) -> str:
+    significant = test["pvalue"] <= ALPHA
+    measure_key, measure_name = ("mean", "moyenne") if normal else ("median", "médiane")
+    centers = {g["label"]: g[measure_key] for g in stats}
+    verdict = "Différence significative" if significant else "Aucune différence significative"
+
+    if len(stats) == 2:
+        a, b = (g["label"] for g in stats)
+        text = f"{verdict} entre « {a} » et « {b} » ({test['name']}, {p_equals(test['pvalue'])})"
+        if significant:
+            high, low = (a, b) if effect["value"] > 0 else (b, a)
+            text += f" : les valeurs sont plus élevées pour « {high} »"
+            # Les rangs peuvent se séparer sans que les médianes diffèrent.
+            if centers[high] > centers[low]:
+                text += f" ({measure_name} {measure(centers[high])} contre {measure(centers[low])})"
+        return f"{text}. {_describe_effect(effect, significant)}"
+
+    text = (
+        f"{verdict} entre les {len(stats)} groupes ({test['name']}, {p_equals(test['pvalue'])}). "
+        f"{_describe_effect(effect, significant)}"
+    )
+    if posthoc is None:
+        return text
+    pairs = posthoc["pairs"]
+    different = sum(pair["significant"] for pair in pairs)
+    text += f" Comparaisons deux à deux ({posthoc['method']}) : "
+    if different == 0:
+        return text + "aucune paire ne se distingue à elle seule, l'écart est réparti entre les groupes."
+    first = pairs[0]
+    return text + (
+        f"{different} paire{'s' if different > 1 else ''} sur {len(pairs)} "
+        f"{'diffèrent' if different > 1 else 'diffère'}, la plus nette étant « {first['a']} » et « {first['b']} » "
+        f"({measure_name} {measure(centers[first['a']])} contre {measure(centers[first['b']])}, "
+        f"{p_equals(first['pvalue'])})."
+    )
 
 
 def categorical_numeric(groups_in: dict[str, list], include_ks: bool = False) -> dict:
@@ -227,155 +369,77 @@ def categorical_numeric(groups_in: dict[str, list], include_ks: bool = False) ->
     Comparaison d'une variable quantitative entre les modalités d'une variable
     qualitative, avec sélection automatique du test :
 
-    | Modalités | Normalité | Variances homogènes | Test                    |
-    |-----------|-----------|---------------------|-------------------------|
-    | 2         | oui       | oui                 | t de Student            |
-    | 2         | oui       | non                 | t de Welch              |
-    | 2         | non       | —                   | Mann-Whitney            |
-    | > 2       | oui       | oui                 | ANOVA à un facteur      |
-    | > 2       | oui       | non                 | ANOVA de Welch          |
-    | > 2       | non       | —                   | Kruskal-Wallis          |
+    | Modalités | Normalité | Variances homogènes | Test               | Deux à deux  |
+    |-----------|-----------|---------------------|--------------------|--------------|
+    | 2         | oui       | oui                 | t de Student       |              |
+    | 2         | oui       | non                 | t de Welch         |              |
+    | 2         | non       | —                   | Mann-Whitney       |              |
+    | > 2       | oui       | oui                 | ANOVA à un facteur | Tukey-Kramer |
+    | > 2       | oui       | non                 | ANOVA de Welch     | Games-Howell |
+    | > 2       | non       | —                   | Kruskal-Wallis     | Dunn-Holm    |
     """
     if len(groups_in) > MAX_GROUPS:
-        raise ValueError(f"trop de modalités ({len(groups_in)} > {MAX_GROUPS})")
+        raise UnusableData(f"Trop de modalités à comparer ({len(groups_in)}, pour un maximum de {MAX_GROUPS}).")
 
-    groups: dict[str, np.ndarray] = {}
-    dropped: list[str] = []
-    for label, values in groups_in.items():
-        x = clean_values(values)
-        if x.size >= MIN_GROUP_N:
-            groups[label] = x
-        else:
-            dropped.append(label)
+    cleaned = {label: clean_values(values) for label, values in groups_in.items()}
+    groups = {label: x for label, x in cleaned.items() if x.size >= MIN_GROUP_N}
+    dropped = [label for label in cleaned if label not in groups]
     if len(groups) < 2:
-        raise ValueError("au moins deux groupes d'au moins 3 valeurs sont nécessaires")
+        raise UnusableData(f"Il faut au moins deux groupes de {MIN_GROUP_N} valeurs ou plus pour les comparer.")
 
-    labels = list(groups.keys())
-    arrays = [groups[label] for label in labels]
+    labels = list(groups)
+    arrays = list(groups.values())
     k = len(labels)
-    n_total = int(sum(a.size for a in arrays))
+    if len({float(v) for x in arrays for v in (x.min(), x.max())}) == 1:
+        raise UnusableData("Toutes les valeurs sont identiques : il n'y a aucun écart à tester entre les groupes.")
 
-    # Statistiques par groupe (avec IC à 95 % sur la moyenne, loi de Student).
-    group_stats = []
-    for label, x in groups.items():
-        m = float(np.mean(x))
-        s = float(np.std(x, ddof=1))
-        half = float(sps.t.ppf(0.975, x.size - 1)) * s / math.sqrt(x.size)
-        group_stats.append(
-            {
-                "label": label,
-                "n": int(x.size),
-                "mean": _round(m),
-                "median": _round(float(np.median(x))),
-                "std": _round(s),
-                "ci95": [_round(m - half), _round(m + half)],
-            }
-        )
+    group_stats = [
+        {
+            "label": label,
+            "n": int(x.size),
+            "mean": _round(float(np.mean(x))),
+            "median": _round(float(np.median(x))),
+            "std": _round(float(np.std(x, ddof=1))),
+            "ci95": mean_ci95(x),
+        }
+        for label, x in groups.items()
+    ]
 
     # 1. Normalité dans chaque groupe.
-    normality = {label: _group_normality(groups[label]) for label in labels}
+    normality = {label: _group_normality(x) for label, x in groups.items()}
     all_normal = all(v["normal"] for v in normality.values())
 
     # 2. Homogénéité des variances : Levene (Brown-Forsythe, robuste) ;
     #    Bartlett en information complémentaire si toutes les distributions sont normales.
-    lev_stat, lev_p = sps.levene(*arrays, center="median")
-    homogeneity = {
-        "levene": {"statistic": _round(float(lev_stat)), "pvalue": float(lev_p), "homogeneous": bool(lev_p > ALPHA)},
-        "bartlett": None,
-    }
-    if all_normal:
-        bar_stat, bar_p = sps.bartlett(*arrays)
-        homogeneity["bartlett"] = {
-            "statistic": _round(float(bar_stat)),
-            "pvalue": float(bar_p),
-            "homogeneous": bool(bar_p > ALPHA),
+    def verdict(res) -> dict:
+        # Sans aucune dispersion dans les groupes, la statistique n'est pas définie : variances égales (nulles).
+        return {
+            "statistic": _round(float(res.statistic)),
+            "pvalue": float(res.pvalue),
+            "homogeneous": not res.pvalue <= ALPHA,
+        }
+
+    with np.errstate(divide="ignore", invalid="ignore"):
+        homogeneity = {
+            "levene": verdict(sps.levene(*arrays, center="median")),
+            "bartlett": verdict(sps.bartlett(*arrays)) if all_normal else None,
         }
     homogeneous = homogeneity["levene"]["homogeneous"]
 
     # 3. Sélection et exécution du test.
-    effect: dict
     if k == 2:
-        a, b = arrays
-        if all_normal and homogeneous:
-            stat, p = sps.ttest_ind(a, b, equal_var=True)
-            test = {
-                "name": "t de Student (échantillons indépendants)",
-                "statistic": _round(float(stat)),
-                "pvalue": float(p),
-                "df": _round(float(a.size + b.size - 2), 2),
-            }
-        elif all_normal:
-            res = sps.ttest_ind(a, b, equal_var=False)
-            stat, p = float(res.statistic), float(res.pvalue)
-            test = {
-                "name": "t de Welch",
-                "statistic": _round(stat),
-                "pvalue": p,
-                "df": _round(float(res.df), 2),
-            }
-        else:
-            stat, p = sps.mannwhitneyu(a, b, alternative="two-sided")
-            test = {"name": "Mann-Whitney (rank-sum)", "statistic": _round(float(stat)), "pvalue": float(p), "df": None}
-
-        if all_normal:
-            d = _cohen_d(a, b)
-            effect = {"name": "d de Cohen", "value": _round(d)}
-        else:
-            u = float(sps.mannwhitneyu(a, b, alternative="two-sided").statistic)
-            rbc = 1 - 2 * u / (a.size * b.size)  # corrélation bisériale de rang
-            effect = {"name": "corrélation bisériale de rang", "value": _round(float(rbc))}
+        test, effect = _compare_two(*arrays, all_normal, homogeneous)
     else:
-        if all_normal and homogeneous:
-            stat, p = sps.f_oneway(*arrays)
-            test = {
-                "name": "ANOVA à un facteur",
-                "statistic": _round(float(stat)),
-                "pvalue": float(p),
-                "df": f"({k - 1}, {n_total - k})",
-            }
-        elif all_normal:
-            F, df1, df2, p = _welch_anova(arrays)
-            test = {
-                "name": "ANOVA de Welch",
-                "statistic": _round(F),
-                "pvalue": p,
-                "df": f"({df1}, {_round(df2, 1)})",
-            }
-        else:
-            stat, p = sps.kruskal(*arrays)
-            test = {
-                "name": "Kruskal-Wallis",
-                "statistic": _round(float(stat)),
-                "pvalue": float(p),
-                "df": k - 1,
-            }
-
-        if all_normal:
-            # êta carré = SS_inter / SS_total.
-            grand_mean = float(np.concatenate(arrays).mean())
-            ss_between = sum(a.size * (float(np.mean(a)) - grand_mean) ** 2 for a in arrays)
-            ss_total = float(((np.concatenate(arrays) - grand_mean) ** 2).sum())
-            effect = {"name": "êta carré (η²)", "value": _round(ss_between / ss_total if ss_total > 0 else 0.0)}
-        else:
-            H = float(sps.kruskal(*arrays).statistic)
-            eps2 = (H - k + 1) / (n_total - k)
-            effect = {"name": "epsilon carré (ε²)", "value": _round(max(0.0, eps2))}
-
-    effect["magnitude"] = _effect_label(effect["name"], effect["value"])
+        test, effect = _compare_many(arrays, all_normal, homogeneous)
+    posthoc = None
+    if k > 2 and test["pvalue"] <= ALPHA:
+        posthoc = _compare_pairs(labels, arrays, all_normal, homogeneous)
 
     # Test de Kolmogorov-Smirnov à deux échantillons (option, 2 groupes).
     ks = None
     if include_ks and k == 2:
         ks_stat, ks_p = sps.ks_2samp(arrays[0], arrays[1])
         ks = {"statistic": _round(float(ks_stat)), "pvalue": float(ks_p), "different": bool(ks_p <= ALPHA)}
-
-    significant = test["pvalue"] <= ALPHA
-    interpretation = (
-        f"{'Différence significative' if significant else 'Aucune différence significative'} "
-        f"entre les {k} groupes selon le test « {test['name']} » "
-        f"(p = {test['pvalue']:.3g}) ; taille d'effet {effect['name']} = {effect['value']} "
-        f"({effect['magnitude']})."
-    )
 
     return {
         "groups": group_stats,
@@ -402,8 +466,9 @@ def categorical_numeric(groups_in: dict[str, list], include_ks: bool = False) ->
         },
         "test": test,
         "effect_size": effect,
+        "posthoc": posthoc,
         "ks": ks,
-        "interpretation": interpretation,
+        "interpretation": _interpret_groups(group_stats, all_normal, test, effect, posthoc),
     }
 
 
@@ -412,94 +477,97 @@ def categorical_numeric(groups_in: dict[str, list], include_ks: bool = False) ->
 # ---------------------------------------------------------------------------
 
 
+#: Tableaux simulés pour estimer une p-value : précise à ± 0,004 près autour du seuil de 5 %.
+SIMULATIONS = 9_999
+
+
+def _simulated_pvalue(table: np.ndarray, expected: np.ndarray, chi2: float) -> float:
+    """
+    p-value du Khi-deux par simulation de tableaux de mêmes totaux, lignes et
+    colonnes indépendantes. Remplace l'approximation asymptotique, qui n'est
+    plus fiable quand des effectifs attendus sont faibles. Graine fixe : le
+    même fichier donne toujours le même résultat.
+    """
+    margins = sps.random_table(table.sum(axis=1), table.sum(axis=0), seed=0)
+    reached = 0
+    for start in range(0, SIMULATIONS, 500):
+        tables = margins.rvs(size=min(500, SIMULATIONS - start))
+        simulated = ((tables - expected) ** 2 / expected).sum(axis=(1, 2))
+        # Un tableau simulé identique à l'observé compte, malgré les arrondis.
+        reached += int((simulated >= chi2 * (1 - 1e-10)).sum())
+    return (reached + 1) / (SIMULATIONS + 1)
+
+
 def categorical_categorical(observed: list[list[int]], row_labels: list[str], col_labels: list[str]) -> dict:
     """
-    Test d'indépendance sur un tableau de contingence : Khi-deux, avec bascule
-    automatique sur Fisher exact si le tableau est 2×2 et qu'un effectif
-    attendu est < 5. V de Cramér et résidus standardisés ajustés par cellule.
+    Test d'indépendance sur un tableau de contingence : Khi-deux. Si un effectif
+    attendu est < 5, bascule sur Fisher exact (2×2) ou sur une p-value simulée.
+    V de Cramér et résidus standardisés ajustés par cellule.
     """
-    table = np.asarray(observed, dtype=float)
-    if table.ndim != 2 or table.shape[0] < 2 or table.shape[1] < 2:
-        raise ValueError("le tableau de contingence doit être au moins 2×2")
-    if table.sum() == 0:
-        raise ValueError("tableau vide")
+    if len(observed) != len(row_labels) or any(len(row) != len(col_labels) for row in observed):
+        raise UnusableData("Le tableau de contingence ne correspond pas à ses libellés.")
+    if len(row_labels) < 2 or len(col_labels) < 2:
+        raise UnusableData("Chaque variable doit avoir au moins deux modalités.")
+    table = np.asarray(observed, dtype=np.int64)
+    if (table.sum(axis=0) == 0).any() or (table.sum(axis=1) == 0).any():
+        raise UnusableData("Une des modalités n'a aucune observation : retirez-la du tableau.")
 
-    n = float(table.sum())
+    n = int(table.sum())
     r, c = table.shape
+    is_2x2 = r == 2 and c == 2
 
-    chi2_res = sps.chi2_contingency(table, correction=(r == 2 and c == 2))
+    chi2_res = sps.chi2_contingency(table, correction=is_2x2)
     expected = np.asarray(chi2_res.expected_freq)
     min_expected = float(expected.min())
+    # χ² sans correction de continuité : base du V de Cramér et de la simulation.
+    chi2 = float(((table - expected) ** 2 / expected).sum())
 
-    is_2x2 = r == 2 and c == 2
-    use_fisher = is_2x2 and min_expected < 5
-
-    if use_fisher:
-        odds, p = sps.fisher_exact(table.astype(int))
-        test = {
-            "name": "Test exact de Fisher",
-            "reason": f"tableau 2×2 avec un effectif attendu minimal de {_round(min_expected, 2)} < 5",
-            "statistic": _round(float(odds)),
-            "statistic_label": "odds ratio",
-            "pvalue": float(p),
-            "df": None,
-        }
+    if min_expected >= 5:
+        name = "Khi-deux d'indépendance" + (" (correction de Yates)" if is_2x2 else "")
+        test = _test(name, chi2_res.statistic, chi2_res.pvalue, [chi2_res.dof])
+        label, reason = "χ²", None
+    elif is_2x2:
+        odds, p = sps.fisher_exact(table)
+        test = _test("Test exact de Fisher", odds, p, None)
+        label = "odds ratio"
+        reason = f"tableau 2×2 avec un effectif attendu minimal de {decimal(min_expected, 2)}, inférieur à 5"
     else:
-        warning = None
-        if min_expected < 5:
-            warning = (
-                "Attention : certains effectifs attendus sont < 5 ; "
-                "le Khi-deux peut être peu fiable (envisagez de regrouper des modalités)."
-            )
-        test = {
-            "name": "Khi-deux d'indépendance" + (" (correction de Yates)" if is_2x2 else ""),
-            "reason": None,
-            "statistic": _round(float(chi2_res.statistic)),
-            "statistic_label": "χ²",
-            "pvalue": float(chi2_res.pvalue),
-            "df": int(chi2_res.dof),
-            "warning": warning,
-        }
-
-    # V de Cramér, calculé sur le χ² sans correction (pratique usuelle).
-    chi2_plain = sps.chi2_contingency(table, correction=False)
-    v = math.sqrt(float(chi2_plain.statistic) / (n * (min(r, c) - 1)))
+        test = _test("Khi-deux d'indépendance, p-value simulée", chi2, _simulated_pvalue(table, expected, chi2), None)
+        label = "χ²"
+        reason = (
+            f"effectif attendu minimal de {decimal(min_expected, 2)}, inférieur à 5 : la p-value est estimée sur "
+            f"{decimal(SIMULATIONS, 0)} tableaux simulés de mêmes totaux"
+        )
+    test |= {"statistic_label": label, "reason": reason}
+    effect = _effect("V de Cramér", math.sqrt(chi2 / (n * (min(r, c) - 1))))
 
     # Résidus standardisés ajustés (Haberman) : ~N(0,1) sous indépendance,
     # |résidu| > 2 signale une cellule qui porte l'association.
     row_p = table.sum(axis=1, keepdims=True) / n
     col_p = table.sum(axis=0, keepdims=True) / n
-    with np.errstate(divide="ignore", invalid="ignore"):
-        residuals = (table - expected) / np.sqrt(expected * (1 - row_p) * (1 - col_p))
-    residuals = np.nan_to_num(residuals, nan=0.0, posinf=0.0, neginf=0.0)
+    residuals = (table - expected) / np.sqrt(expected * (1 - row_p) * (1 - col_p))
 
     significant = test["pvalue"] <= ALPHA
-    magnitude = _effect_label("corrélation bisériale de rang", v)  # mêmes seuils 0,1/0,3/0,5
-    strongest = None
-    if significant:
-        idx = np.unravel_index(np.abs(residuals).argmax(), residuals.shape)
-        strongest = {
-            "row": row_labels[idx[0]],
-            "col": col_labels[idx[1]],
-            "residual": _round(float(residuals[idx]), 2),
-        }
     interpretation = (
         f"{'Association significative' if significant else 'Aucune association significative'} "
-        f"entre les deux variables ({test['name']}, p = {test['pvalue']:.3g}) ; "
-        f"V de Cramér = {_round(v, 3)} ({magnitude})."
+        f"entre les deux variables ({test['name']}, {p_equals(test['pvalue'])}). "
+        f"{_describe_effect(effect, significant)}"
     )
-    if strongest is not None:
+    if significant:
+        # À écart égal (toujours le cas en 2×2), on cite la combinaison sur-représentée.
+        i, j = np.unravel_index(np.argmax(np.abs(residuals) + 1e-9 * (residuals > 0)), residuals.shape)
         interpretation += (
-            f" La combinaison « {strongest['row']} × {strongest['col']} » est celle qui porte "
-            f"le plus l'association (résidu ajusté = {strongest['residual']})."
+            f" La combinaison « {row_labels[i]} × {col_labels[j]} » est la plus éloignée de l'indépendance : "
+            f"{decimal(table[i, j], 0)} observation{'s' if table[i, j] > 1 else ''}, "
+            f"contre {decimal(expected[i, j], 1)} attendue{'s' if expected[i, j] >= 2 else ''}."
         )
 
     return {
         "test": test,
-        "expected": [[_round(float(v2), 2) for v2 in row] for row in expected],
+        "expected": [[_round(float(v), 2) for v in row] for row in expected],
         "min_expected": _round(min_expected, 2),
-        "cramer_v": _round(v, 4),
-        "cramer_v_magnitude": magnitude,
-        "residuals": [[_round(float(v2), 2) for v2 in row] for row in residuals],
+        "cramer_v": effect["value"],
+        "cramer_v_magnitude": effect["magnitude"],
+        "residuals": [[_round(float(v), 2) for v in row] for row in residuals],
         "interpretation": interpretation,
     }

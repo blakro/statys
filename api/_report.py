@@ -27,6 +27,11 @@ import sys
 
 from jinja2 import Environment, BaseLoader, select_autoescape
 
+try:
+    from api._stats import UnusableData
+except ImportError:  # Exécution comme module isolé (fonction serverless Vercel).
+    from _stats import UnusableData
+
 MAX_SECTIONS = 40
 MAX_IMAGES_PER_SECTION = 4
 MAX_IMAGE_BYTES = 2_000_000
@@ -115,17 +120,23 @@ METHODOLOGY: dict[str, dict[str, str]] = {
             "lorsque toutes les distributions sont normales). Deux groupes : t de Student si "
             "normalité et variances homogènes, t de Welch si normalité sans homogénéité, "
             "Mann-Whitney sinon. Plus de deux groupes : ANOVA à un facteur, ANOVA de Welch, ou "
-            "Kruskal-Wallis selon les mêmes conditions. Une taille d'effet est systématiquement "
-            "rapportée (d de Cohen, êta carré, epsilon carré ou corrélation bisériale de rang) : "
-            "une p-value seule ne mesure pas l'ampleur d'un écart."
+            "Kruskal-Wallis selon les mêmes conditions. Quand ce test conclut à une différence, "
+            "les groupes sont comparés deux à deux par une méthode qui tient compte du nombre de "
+            "comparaisons : Tukey-Kramer après une ANOVA, Games-Howell après une ANOVA de Welch, "
+            "Dunn avec correction de Holm après un Kruskal-Wallis. Une taille d'effet est "
+            "systématiquement rapportée, car une p-value seule ne mesure pas l'ampleur d'un écart : "
+            "d de Cohen, êta carré, epsilon carré, soit (H − k + 1) / (n − k), ou corrélation "
+            "bisériale de rang. Entre deux groupes, son signe est positif quand le premier domine."
         ),
     },
     "bivariate-cc": {
         "title": "Association entre deux variables qualitatives",
         "body": (
             "L'indépendance est testée par le Khi-deux (avec correction de Yates pour les tableaux "
-            "2×2). Lorsque le tableau est 2×2 et qu'au moins un effectif attendu est inférieur à 5, "
-            "le test exact de Fisher est appliqué à la place, le Khi-deux n'étant plus valide. "
+            "2×2). Lorsqu'au moins un effectif attendu est inférieur à 5, l'approximation du Khi-deux "
+            "n'est plus fiable : le test exact de Fisher la remplace pour un tableau 2×2 ; au-delà, la "
+            "p-value est estimée en comparant le tableau observé à 9 999 tableaux simulés de mêmes "
+            "totaux, où les deux variables sont indépendantes. "
             "Le V de Cramér quantifie l'intensité de l'association ; les résidus standardisés "
             "ajustés (Haberman) identifient les combinaisons de modalités qui la portent "
             "(|résidu| > 2 ≈ écart significatif à l'indépendance)."
@@ -342,25 +353,27 @@ TEMPLATE = """<!DOCTYPE html>
 def _validate_image(data_uri: str) -> None:
     m = DATA_URI_RE.match(data_uri)
     if not m:
-        raise ValueError("image invalide : seuls les data URI PNG/JPEG sont acceptés")
+        raise UnusableData("Une image du rapport n'est pas au format PNG ou JPEG.")
     approx_bytes = len(m.group(2)) * 3 // 4
     if approx_bytes > MAX_IMAGE_BYTES:
-        raise ValueError("image trop volumineuse (2 Mo max)")
-    # Vérifie que le base64 est décodable.
-    base64.b64decode(m.group(2), validate=False)
+        raise UnusableData("Une image du rapport dépasse 2 Mo.")
+    try:
+        base64.b64decode(m.group(2))
+    except ValueError as e:
+        raise UnusableData("Une image du rapport est illisible.") from e
 
 
 def build_report_html(payload: dict) -> str:
     """Valide le payload et rend le HTML complet du rapport."""
     sections = payload.get("sections") or []
     if not sections:
-        raise ValueError("aucune section : effectuez au moins une analyse avant l'export")
+        raise UnusableData("Le rapport ne contient aucune analyse.")
     if len(sections) > MAX_SECTIONS:
-        raise ValueError(f"trop de sections ({len(sections)} > {MAX_SECTIONS})")
+        raise UnusableData(f"Le rapport accepte {MAX_SECTIONS} analyses au plus ({len(sections)} sélectionnées).")
     for s in sections:
         images = s.get("images") or []
         if len(images) > MAX_IMAGES_PER_SECTION:
-            raise ValueError("trop d'images dans une section")
+            raise UnusableData(f"Une analyse du rapport contient plus de {MAX_IMAGES_PER_SECTION} graphiques.")
         for img in images:
             _validate_image(img["data_uri"])
         for t in s.get("tables") or []:

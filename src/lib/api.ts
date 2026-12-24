@@ -10,7 +10,15 @@ import { fitColumns, fitGroups, Sample } from "./sampling";
 
 export interface NumericStats {
   n: number;
-  central: { mean: number; median: number; mode: number | null };
+  central: {
+    sum: number;
+    mean: number;
+    ci95: [number, number] | null;
+    median: number;
+    /** null si aucune valeur ne se répète. */
+    mode: number | null;
+    mode_count: number;
+  };
   dispersion: {
     std: number;
     variance: number;
@@ -28,6 +36,8 @@ export interface NumericStats {
     skewness: number | null;
     kurtosis: number | null;
   };
+  /** Valeurs au-delà des moustaches de la boîte. */
+  outliers: number;
 }
 
 export interface NormalityResult {
@@ -166,6 +176,15 @@ export interface GroupStat {
   ci95: [number, number];
 }
 
+/** Résultat d'un test statistique. */
+export interface TestOutcome {
+  name: string;
+  /** null : statistique infinie (rapport des cotes d'un tableau dont une case est vide). */
+  statistic: number | null;
+  pvalue: number;
+  df: number[] | null;
+}
+
 export interface CategoricalNumericResult {
   groups: GroupStat[];
   dropped_groups: string[];
@@ -176,32 +195,31 @@ export interface CategoricalNumericResult {
     >;
     all_normal: boolean;
     homogeneity: {
-      levene: { statistic: number; pvalue: number; homogeneous: boolean };
+      /** Statistique et p-value nulles si aucun groupe n'a de dispersion. */
+      levene: { statistic: number | null; pvalue: number | null; homogeneous: boolean };
       bartlett: { statistic: number; pvalue: number; homogeneous: boolean } | null;
     };
     homogeneous: boolean;
   };
   decision: { n_groups: number; path: string[] };
-  test: {
-    name: string;
-    statistic: number;
-    pvalue: number;
-    df: number | string | null;
-  };
+  test: TestOutcome;
   effect_size: { name: string; value: number; magnitude: string };
+  /** Au-delà de deux groupes, si le test global est significatif ; de la paire la plus nette à la moins nette. */
+  posthoc: {
+    method: string;
+    /** Ce que compare `difference` : « moyenne » ou « médiane ». */
+    measure: string;
+    pairs: { a: string; b: string; difference: number; pvalue: number; significant: boolean }[];
+  } | null;
   ks: { statistic: number; pvalue: number; different: boolean } | null;
   interpretation: string;
 }
 
 export interface CategoricalCategoricalResult {
-  test: {
-    name: string;
-    reason: string | null;
-    statistic: number;
+  test: TestOutcome & {
     statistic_label: string;
-    pvalue: number;
-    df: number | null;
-    warning?: string | null;
+    /** Pourquoi ce test a remplacé le Khi-deux habituel. */
+    reason: string | null;
   };
   expected: number[][];
   min_expected: number;
