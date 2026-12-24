@@ -1,4 +1,4 @@
 # Dépendances de développement (tests du moteur statistique et de l'API)
 -r requirements.txt
 pytest==9.2.0
-httpx==0.29.0
+httpx2==2.18.2

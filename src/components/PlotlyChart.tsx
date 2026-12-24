@@ -1,71 +1,54 @@
 "use client";
 
 /**
- * Wrapper Plotly.js : bundle chargé dynamiquement côté client uniquement
- * (jamais dans le rendu serveur), avec une mise en forme homogène pour
- * toute la plateforme. scattergl (WebGL) est utilisé pour les gros nuages.
+ * Affichage d'un graphique. Plotly est chargé côté client uniquement (jamais
+ * dans le rendu serveur) ; le composant ne se redessine que si la figure change.
  */
 
+import { memo, useMemo } from "react";
 import dynamic from "next/dynamic";
 import createPlotlyComponent from "react-plotly.js/factory";
-import type { Layout, Data, Config } from "plotly.js";
+import type { Config, Data } from "plotly.js";
+import { completeLayout, Figure, loadPlotly } from "@/lib/plotly";
 
-/**
- * Trace Plotly non contrainte : les typings officiels omettent plusieurs
- * attributs valides (nbinsx, hole…), on garde donc un type ouvert côté appelants.
- */
-export type Trace = Record<string, unknown>;
-
-const Plot = dynamic(
-  async () => {
-    const Plotly = (await import("plotly.js")) as never;
-    return createPlotlyComponent(Plotly);
-  },
-  {
-    ssr: false,
-    loading: () => (
-      <div className="flex h-72 items-center justify-center text-sm text-slate-500">
-        Chargement du graphique…
-      </div>
-    ),
-  }
-);
-
-const BASE_LAYOUT: Partial<Layout> = {
-  font: { family: "var(--font-geist-sans), system-ui, sans-serif", size: 12, color: "#334155" },
-  paper_bgcolor: "rgba(0,0,0,0)",
-  plot_bgcolor: "rgba(0,0,0,0)",
-  margin: { l: 56, r: 16, t: 8, b: 44 },
-  separators: ", ", // virgule décimale, espace pour les milliers
-  colorway: ["#315493", "#638ac4", "#94b0d8", "#233354", "#bfcfe8"],
-};
+const Plot = dynamic(async () => createPlotlyComponent((await loadPlotly()) as never), {
+  ssr: false,
+  loading: () => (
+    <div className="flex h-full items-center justify-center text-sm text-slate-500">
+      Chargement du graphique…
+    </div>
+  ),
+});
 
 const CONFIG: Partial<Config> = {
   displaylogo: false,
+  // Les données ne partent vers aucun service tiers : bouton « Plotly Cloud » exclu.
+  showSendToCloud: false,
   responsive: true,
   locale: "fr",
   modeBarButtonsToRemove: ["lasso2d", "select2d", "autoScale2d"],
 };
 
-export function PlotlyChart({
-  data,
-  layout,
+const FULL_SIZE = { width: "100%", height: "100%" };
+
+export const PlotlyChart = memo(function PlotlyChart({
+  figure,
   ariaLabel,
 }: {
-  data: Trace[];
-  layout?: Partial<Layout>;
+  figure: Figure;
   ariaLabel: string;
 }) {
+  const layout = useMemo(() => ({ ...completeLayout(figure.layout), autosize: true }), [figure]);
   return (
     <div role="img" aria-label={ariaLabel} className="h-full w-full">
       <Plot
-        data={data as Data[]}
-        layout={{ ...BASE_LAYOUT, autosize: true, ...layout }}
+        data={figure.data as Data[]}
+        layout={layout}
         config={CONFIG}
         useResizeHandler
         className="h-full w-full"
-        style={{ width: "100%", height: "100%" }}
+        style={FULL_SIZE}
       />
     </div>
   );
-}
+});

@@ -2,13 +2,12 @@
 
 import { ColumnMeta } from "@/lib/dataset";
 import { parseNumber } from "@/lib/detect";
+import { formatExact } from "@/lib/format";
 import { useSession } from "@/lib/store";
-
-const numberFr = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 3 });
 
 function read(example: string, decimal: "," | "."): string {
   const v = parseNumber(example, decimal);
-  return v === null ? example : numberFr.format(v);
+  return v === null ? example : formatExact(v);
 }
 
 /** « 950.000 » se lit 950 000 ou 950 : montre la lecture retenue et permet de l'inverser. */

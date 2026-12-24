@@ -1,47 +1,51 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { analysisKey, Dataset } from "@/lib/dataset";
 import { numericValues } from "@/lib/bivariate-prep";
-import { useSession } from "@/lib/store";
-import {
-  ApiError,
-  fetchUnivariateNumeric,
-  MAX_API_VALUES,
-  UnivariateNumericResult,
-} from "@/lib/api";
-import { downsample, ReportFigure } from "@/lib/report";
-import { PlotlyChart } from "@/components/PlotlyChart";
+import { fetchUnivariateNumeric, NumericStats } from "@/lib/api";
+import { boxFigure, histogramFigure, qqFigure, sequenceFigure } from "@/lib/figures";
+import { formatCoefficient, formatNumber, formatP, formatPEquals, plural } from "@/lib/format";
+import { boxStats } from "@/lib/numbers";
+import { useAnalysis } from "@/lib/use-analysis";
 import { AnalysisSkeleton } from "@/components/Skeleton";
+import { ErrorNotice, FigureCard, useReportEntry } from "@/components/AnalysisParts";
 
-const numberFr = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 4 });
-
-function fmt(v: number | null | undefined): string {
-  if (v === null || v === undefined || Number.isNaN(v)) return "—";
-  return numberFr.format(v);
-}
-
-function fmtP(p: number): string {
-  if (p < 0.001) return "< 0,001";
-  return p.toLocaleString("fr-FR", { maximumFractionDigits: 3 });
-}
-
-function ChartCard({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div className="card p-4">
-      <h3 className="mb-2 text-sm font-semibold text-navy-950">{title}</h3>
-      <div className="h-72">{children}</div>
-    </div>
-  );
-}
-
-function StatsRow({ label, value }: { label: string; value: string }) {
-  return (
-    <tr className="border-b border-slate-100 last:border-0">
-      <td className="py-1.5 pr-4 text-slate-600">{label}</td>
-      <td className="py-1.5 text-right font-medium tabular-nums text-navy-950">{value}</td>
-    </tr>
-  );
+/** Indicateurs descriptifs, regroupés comme à l'écran ; le rapport les met bout à bout. */
+function describeStats({ central, dispersion, position }: NumericStats) {
+  return [
+    {
+      title: "Tendance centrale",
+      rows: [
+        ["Moyenne", formatNumber(central.mean)],
+        ["Médiane", formatNumber(central.median)],
+        ["Mode", formatNumber(central.mode)],
+      ],
+    },
+    {
+      title: "Dispersion",
+      rows: [
+        ["Écart-type", formatNumber(dispersion.std)],
+        ["Variance", formatNumber(dispersion.variance)],
+        ["Écart interquartile (IQR)", formatNumber(dispersion.iqr)],
+        ["Étendue", formatNumber(dispersion.range)],
+        ["Coefficient de variation", formatNumber(dispersion.cv)],
+      ],
+    },
+    {
+      title: "Position et forme",
+      rows: [
+        ["Minimum", formatNumber(position.min)],
+        ["P10", formatNumber(position.p10)],
+        ["Q1", formatNumber(position.q1)],
+        ["Q3", formatNumber(position.q3)],
+        ["P90", formatNumber(position.p90)],
+        ["Maximum", formatNumber(position.max)],
+        ["Asymétrie (skewness)", formatNumber(position.skewness)],
+        ["Aplatissement (kurtosis)", formatNumber(position.kurtosis)],
+      ],
+    },
+  ];
 }
 
 /** Analyse univariée d'une variable quantitative. */
@@ -49,117 +53,58 @@ export function NumericUnivariate({ dataset, columnName }: { dataset: Dataset; c
   const values = useMemo(() => numericValues(dataset, columnName), [dataset, columnName]);
   const present = useMemo(() => values.filter((v): v is number => v !== null), [values]);
 
-  const [result, setResult] = useState<UnivariateNumericResult | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const run = useCallback(
+    () => fetchUnivariateNumeric(values, analysisKey(dataset, columnName)),
+    [dataset, columnName, values]
+  );
+  const { result, failure, retry } = useAnalysis(run);
+
   const [bins, setBins] = useState(30);
   const [jitter, setJitter] = useState(false);
 
-  useEffect(() => {
-    let cancelled = false;
-    setResult(null);
-    setError(null);
-    fetchUnivariateNumeric(values, analysisKey(dataset, columnName))
-      .then((r) => !cancelled && setResult(r))
-      .catch((e) => !cancelled && setError(e instanceof ApiError ? e.message : "Erreur inattendue."));
-    return () => {
-      cancelled = true;
-    };
-  }, [dataset, columnName, values]);
+  const histogram = useMemo(
+    () => histogramFigure(columnName, present, bins),
+    [columnName, present, bins]
+  );
+  const box = useMemo(
+    () => (present.length > 0 ? boxFigure(columnName, boxStats(present)) : null),
+    [columnName, present]
+  );
+  const qq = useMemo(
+    () =>
+      result?.qq
+        ? qqFigure(result.qq, `Droite de Henry (R² = ${formatCoefficient(result.qq.r_squared)})`)
+        : null,
+    [result]
+  );
+  const spread = jitter && result ? result.stats.dispersion.iqr || result.stats.dispersion.std : 0;
+  const sequence = useMemo(
+    () =>
+      sequenceFigure(
+        columnName,
+        spread === 0 ? present : present.map((v) => v + (Math.random() - 0.5) * 0.1 * spread)
+      ),
+    [columnName, present, spread]
+  );
 
-  // Alimente le journal du rapport PDF (remplacé si la variable est re-analysée).
-  const addReportEntry = useSession((s) => s.addReportEntry);
-  useEffect(() => {
-    if (!result) return;
+  const section = useMemo(() => {
+    if (!result || !box) return null;
     const { stats, normality } = result;
-    const figures: ReportFigure[] = [
-      {
-        title: "Histogramme",
-        data: [{ type: "histogram", x: present, nbinsx: 30, marker: { color: "#315493" } }],
-        layout: {
-          xaxis: { title: { text: columnName } },
-          yaxis: { title: { text: "Effectif" } },
-          bargap: 0.02,
-        },
-      },
-      {
-        title: "Boxplot",
-        data: [
-          {
-            type: "box",
-            x: downsample(present, 20000),
-            name: columnName,
-            boxpoints: "outliers",
-            boxmean: true,
-            orientation: "h",
-            marker: { color: "#315493" },
-          },
-        ],
-        layout: { xaxis: { title: { text: columnName } }, yaxis: { showticklabels: false } },
-      },
-    ];
-    if (result.qq) {
-      const qq = result.qq;
-      figures.push({
-        title: "QQ-plot (vs loi normale)",
-        data: [
-          {
-            type: "scatter",
-            mode: "markers",
-            x: qq.theoretical,
-            y: qq.sample,
-            name: "Quantiles observés",
-            marker: { size: 5, opacity: 0.7, color: "#315493" },
-          },
-          {
-            type: "scatter",
-            mode: "lines",
-            x: [qq.theoretical[0], qq.theoretical[qq.theoretical.length - 1]],
-            y: [
-              qq.slope * qq.theoretical[0] + qq.intercept,
-              qq.slope * qq.theoretical[qq.theoretical.length - 1] + qq.intercept,
-            ],
-            name: `Droite de Henry (R² = ${fmt(qq.r_squared)})`,
-            line: { color: "#b45309", width: 2, dash: "dash" },
-          },
-        ],
-        layout: {
-          xaxis: { title: { text: "Quantiles théoriques" } },
-          yaxis: { title: { text: "Quantiles observés" } },
-        },
-      });
-    }
-    addReportEntry({
+    return {
       id: `uni-num:${columnName}`,
-      kind: "univariate-numeric",
+      kind: "univariate-numeric" as const,
       variables: [columnName],
       title: `Analyse univariée — ${columnName}`,
-      subtitle: `Variable quantitative — ${numberFr.format(stats.n)} valeurs analysées${
-        result.excluded > 0 ? `, ${numberFr.format(result.excluded)} exclues` : ""
-      }`,
+      subtitle:
+        `Variable quantitative — ${plural(stats.n, "valeur analysée", "valeurs analysées")}` +
+        (result.excluded > 0 ? `, ${plural(result.excluded, "exclue")}` : ""),
       interpretation: result.interpretation,
-      figures,
+      figures: [histogram, box, ...(qq ? [qq] : [])],
       tables: [
         {
           title: "Statistiques descriptives",
           columns: ["Indicateur", "Valeur"],
-          rows: [
-            ["Moyenne", fmt(stats.central.mean)],
-            ["Médiane", fmt(stats.central.median)],
-            ["Mode", fmt(stats.central.mode)],
-            ["Écart-type", fmt(stats.dispersion.std)],
-            ["Variance", fmt(stats.dispersion.variance)],
-            ["Écart interquartile (IQR)", fmt(stats.dispersion.iqr)],
-            ["Étendue", fmt(stats.dispersion.range)],
-            ["Coefficient de variation", fmt(stats.dispersion.cv)],
-            ["Minimum", fmt(stats.position.min)],
-            ["P10", fmt(stats.position.p10)],
-            ["Q1", fmt(stats.position.q1)],
-            ["Q3", fmt(stats.position.q3)],
-            ["P90", fmt(stats.position.p90)],
-            ["Maximum", fmt(stats.position.max)],
-            ["Asymétrie (skewness)", fmt(stats.position.skewness)],
-            ["Aplatissement (kurtosis)", fmt(stats.position.kurtosis)],
-          ],
+          rows: describeStats(stats).flatMap((group) => group.rows),
         },
         ...(normality
           ? [
@@ -169,8 +114,8 @@ export function NumericUnivariate({ dataset, columnName }: { dataset: Dataset; c
                 rows: [
                   [
                     normality.test,
-                    fmt(normality.statistic),
-                    fmtP(normality.pvalue),
+                    formatNumber(normality.statistic),
+                    formatP(normality.pvalue),
                     normality.normal
                       ? "compatible avec la loi normale"
                       : "s'écarte de la loi normale",
@@ -180,44 +125,17 @@ export function NumericUnivariate({ dataset, columnName }: { dataset: Dataset; c
             ]
           : []),
       ],
-      createdAt: Date.now(),
-    });
-  }, [result, columnName, present, addReportEntry]);
+    };
+  }, [result, columnName, histogram, box, qq]);
+  useReportEntry(section);
 
-  const jitterAmplitude = useMemo(() => {
-    if (!jitter || result === null) return 0;
-    const iqr = result.stats.dispersion.iqr;
-    return iqr > 0 ? iqr * 0.05 : result.stats.dispersion.std * 0.05;
-  }, [jitter, result]);
+  if (failure) return <ErrorNotice failure={failure} onRetry={retry} />;
+  if (!result) return <AnalysisSkeleton />;
 
-  const indexScatterY = useMemo(() => {
-    if (jitterAmplitude === 0) return present;
-    return present.map((v) => v + (Math.random() - 0.5) * 2 * jitterAmplitude);
-  }, [present, jitterAmplitude]);
-
-  if (error) {
-    return (
-      <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
-        {error}
-      </p>
-    );
-  }
-
-  if (!result) {
-    return <AnalysisSkeleton />;
-  }
-
-  const { stats, normality, qq } = result;
+  const { stats, normality } = result;
 
   return (
     <div className="space-y-6">
-      {values.length > MAX_API_VALUES && (
-        <p className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800">
-          Colonne volumineuse : les statistiques portent sur les {numberFr.format(MAX_API_VALUES)}{" "}
-          premières valeurs.
-        </p>
-      )}
-
       {/* Interprétation automatique + test de normalité */}
       <div className="card p-5">
         <div className="flex flex-wrap items-center gap-2">
@@ -239,169 +157,88 @@ export function NumericUnivariate({ dataset, columnName }: { dataset: Dataset; c
           {normality && (
             <span className="text-xs text-slate-500">
               {normality.test} ({normality.reason}) — statistique ={" "}
-              {fmt(normality.statistic)}, p = {fmtP(normality.pvalue)}
+              {formatNumber(normality.statistic)}, {formatPEquals(normality.pvalue)}
             </span>
           )}
         </div>
         <p className="mt-2 text-sm text-slate-700">{result.interpretation}</p>
         <p className="mt-1 text-xs text-slate-500">
-          {numberFr.format(stats.n)} valeurs analysées
+          {plural(stats.n, "valeur analysée", "valeurs analysées")}
           {result.excluded > 0 &&
-            ` — ${numberFr.format(result.excluded)} manquantes ou non numériques exclues`}
+            ` — ${plural(result.excluded, "manquante ou non numérique exclue", "manquantes ou non numériques exclues")}`}
         </p>
       </div>
 
       <div className="grid gap-6 xl:grid-cols-2">
-        <ChartCard title="Histogramme">
-          <div className="flex h-full flex-col">
-            <label className="mb-1 flex items-center gap-2 text-xs text-slate-500">
-              Classes : <span className="font-medium tabular-nums">{bins}</span>
-              <input
-                type="range"
-                min={5}
-                max={100}
-                step={1}
-                value={bins}
-                onChange={(e) => setBins(Number(e.target.value))}
-                className="w-40 accent-navy-700"
-                aria-label="Nombre de classes de l'histogramme"
-              />
-            </label>
-            <div className="min-h-0 flex-1">
-              <PlotlyChart
-                ariaLabel={`Histogramme de ${columnName}`}
-                data={[{ type: "histogram", x: present, nbinsx: bins, marker: { line: { width: 1, color: "#fff" } } }]}
-                layout={{ xaxis: { title: { text: columnName } }, yaxis: { title: { text: "Effectif" } }, bargap: 0.02 }}
-              />
-            </div>
-          </div>
-        </ChartCard>
-
-        <ChartCard title="Boxplot">
-          <PlotlyChart
-            ariaLabel={`Boxplot de ${columnName}`}
-            data={[
-              {
-                type: "box",
-                x: present,
-                name: columnName,
-                boxpoints: "outliers",
-                boxmean: true,
-                orientation: "h",
-              },
-            ]}
-            layout={{ xaxis: { title: { text: columnName } }, yaxis: { showticklabels: false } }}
-          />
-        </ChartCard>
-
-        <ChartCard title="QQ-plot (vs loi normale)">
-          {qq ? (
-            <PlotlyChart
-              ariaLabel={`QQ-plot de ${columnName}`}
-              data={[
-                {
-                  type: "scatter",
-                  mode: "markers",
-                  x: qq.theoretical,
-                  y: qq.sample,
-                  name: "Quantiles observés",
-                  marker: { size: 5, opacity: 0.7 },
-                },
-                {
-                  type: "scatter",
-                  mode: "lines",
-                  x: [qq.theoretical[0], qq.theoretical[qq.theoretical.length - 1]],
-                  y: [
-                    qq.slope * qq.theoretical[0] + qq.intercept,
-                    qq.slope * qq.theoretical[qq.theoretical.length - 1] + qq.intercept,
-                  ],
-                  name: `Droite de Henry (R² = ${fmt(qq.r_squared)})`,
-                  line: { color: "#b45309", width: 2, dash: "dash" },
-                },
-              ]}
-              layout={{
-                xaxis: { title: { text: "Quantiles théoriques (loi normale)" } },
-                yaxis: { title: { text: "Quantiles observés" } },
-                legend: { orientation: "h", y: -0.25 },
-              }}
+        <FigureCard figure={histogram} ariaLabel={`Histogramme de ${columnName}`} className="h-64">
+          <label className="mb-1 flex items-center gap-2 text-xs text-slate-500">
+            Classes : <span className="font-medium tabular-nums">{bins}</span>
+            <input
+              type="range"
+              min={5}
+              max={100}
+              step={1}
+              value={bins}
+              onChange={(e) => setBins(Number(e.target.value))}
+              className="w-40 accent-navy-700"
+              aria-label="Nombre de classes de l'histogramme"
             />
-          ) : (
-            <p className="text-sm text-slate-500">Échantillon trop petit pour un QQ-plot.</p>
-          )}
-        </ChartCard>
+          </label>
+        </FigureCard>
 
-        <ChartCard title="Valeurs dans l'ordre du fichier">
-          <div className="flex h-full flex-col">
-            <label className="mb-1 flex items-center gap-2 text-xs text-slate-500">
-              <input
-                type="checkbox"
-                checked={jitter}
-                onChange={(e) => setJitter(e.target.checked)}
-                className="accent-navy-700"
-              />
-              Jitter (décalage aléatoire léger pour les valeurs discrètes)
-            </label>
-            <div className="min-h-0 flex-1">
-              <PlotlyChart
-                ariaLabel={`Nuage valeur/index de ${columnName}`}
-                data={[
-                  {
-                    type: "scattergl",
-                    mode: "markers",
-                    y: indexScatterY,
-                    name: columnName,
-                    marker: { size: 4, opacity: 0.55 },
-                  },
-                ]}
-                layout={{
-                  xaxis: { title: { text: "Index (ordre des lignes)" } },
-                  yaxis: { title: { text: columnName } },
-                }}
-              />
-            </div>
+        {box && (
+          <FigureCard
+            figure={box}
+            ariaLabel={`Boîte à moustaches de ${columnName}`}
+            className="h-72"
+          />
+        )}
+
+        {qq ? (
+          <FigureCard figure={qq} ariaLabel={`QQ-plot de ${columnName}`} className="h-72" />
+        ) : (
+          <div className="card p-4 text-sm text-slate-500">
+            Échantillon trop petit pour un QQ-plot.
           </div>
-        </ChartCard>
+        )}
+
+        <FigureCard
+          figure={sequence}
+          ariaLabel={`Valeurs de ${columnName} dans l'ordre du fichier`}
+          className="h-64"
+        >
+          <label className="mb-1 flex items-center gap-2 text-xs text-slate-500">
+            <input
+              type="checkbox"
+              checked={jitter}
+              onChange={(e) => setJitter(e.target.checked)}
+              className="accent-navy-700"
+            />
+            Décaler légèrement les points superposés (utile pour des valeurs entières)
+          </label>
+        </FigureCard>
       </div>
 
-      {/* Tableau de statistiques */}
       <div className="grid gap-6 lg:grid-cols-3">
-        <div className="card p-5">
-          <h3 className="mb-2 text-sm font-semibold text-navy-950">Tendance centrale</h3>
-          <table className="w-full text-sm">
-            <tbody>
-              <StatsRow label="Moyenne" value={fmt(stats.central.mean)} />
-              <StatsRow label="Médiane" value={fmt(stats.central.median)} />
-              <StatsRow label="Mode" value={fmt(stats.central.mode)} />
-            </tbody>
-          </table>
-        </div>
-        <div className="card p-5">
-          <h3 className="mb-2 text-sm font-semibold text-navy-950">Dispersion</h3>
-          <table className="w-full text-sm">
-            <tbody>
-              <StatsRow label="Écart-type" value={fmt(stats.dispersion.std)} />
-              <StatsRow label="Variance" value={fmt(stats.dispersion.variance)} />
-              <StatsRow label="Écart interquartile (IQR)" value={fmt(stats.dispersion.iqr)} />
-              <StatsRow label="Étendue" value={fmt(stats.dispersion.range)} />
-              <StatsRow label="Coefficient de variation" value={fmt(stats.dispersion.cv)} />
-            </tbody>
-          </table>
-        </div>
-        <div className="card p-5">
-          <h3 className="mb-2 text-sm font-semibold text-navy-950">Position et forme</h3>
-          <table className="w-full text-sm">
-            <tbody>
-              <StatsRow label="Minimum" value={fmt(stats.position.min)} />
-              <StatsRow label="P10" value={fmt(stats.position.p10)} />
-              <StatsRow label="Q1" value={fmt(stats.position.q1)} />
-              <StatsRow label="Q3" value={fmt(stats.position.q3)} />
-              <StatsRow label="P90" value={fmt(stats.position.p90)} />
-              <StatsRow label="Maximum" value={fmt(stats.position.max)} />
-              <StatsRow label="Asymétrie (skewness)" value={fmt(stats.position.skewness)} />
-              <StatsRow label="Aplatissement (kurtosis)" value={fmt(stats.position.kurtosis)} />
-            </tbody>
-          </table>
-        </div>
+        {describeStats(stats).map((group) => (
+          <div key={group.title} className="card p-5">
+            <h3 className="mb-2 text-sm font-semibold text-navy-950">{group.title}</h3>
+            <table className="w-full text-sm">
+              <tbody>
+                {group.rows.map(([label, value]) => (
+                  <tr key={label} className="border-b border-slate-100 last:border-0">
+                    <th scope="row" className="py-1.5 pr-4 text-left font-normal text-slate-600">
+                      {label}
+                    </th>
+                    <td className="py-1.5 text-right font-medium tabular-nums text-navy-950">
+                      {value}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ))}
       </div>
     </div>
   );

@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { Dataset } from "../dataset";
-import { buildCrosstab, groupNumericByCategory, numericValues } from "../bivariate-prep";
+import {
+  buildCrosstab,
+  completePairs,
+  groupNumericByCategory,
+  numericValues,
+} from "../bivariate-prep";
 import { makeDataset } from "./make-dataset";
 
 describe("numericValues", () => {
@@ -27,6 +32,12 @@ describe("numericValues", () => {
   });
 });
 
+describe("completePairs", () => {
+  it("ne garde que les lignes complètes, sans confondre 0 et valeur manquante", () => {
+    expect(completePairs([1, null, 0, 4], [5, 6, 0, null])).toEqual({ x: [1, 0], y: [5, 0] });
+  });
+});
+
 describe("groupNumericByCategory", () => {
   it("regroupe par modalité et exclut les lignes incomplètes", () => {
     const ds = makeDataset(["grp", "val"], [
@@ -49,9 +60,23 @@ describe("groupNumericByCategory", () => {
     ]);
     const { groups } = groupNumericByCategory(ds, "grp", "val");
     expect(Object.entries(groups)).toEqual([
-      ["constructor", [1, 3]],
       ["__proto__", [2]],
+      ["constructor", [1, 3]],
     ]);
+    // Les deux partent bien vers le moteur.
+    expect(JSON.stringify(groups)).toBe('{"__proto__":[2],"constructor":[1,3]}');
+  });
+
+  it("range les groupes par libellé, quel que soit l'ordre du fichier", () => {
+    const ds = makeDataset(["grp", "val"], [
+      ["T10", "1"],
+      ["Écart", "2"],
+      ["T2", "3"],
+      ["Zinder", "4"],
+      ["Dosso", "5"],
+    ]);
+    const { groups } = groupNumericByCategory(ds, "grp", "val");
+    expect(Object.keys(groups)).toEqual(["Dosso", "Écart", "T2", "T10", "Zinder"]);
   });
 });
 

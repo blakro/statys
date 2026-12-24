@@ -1,9 +1,8 @@
 "use client";
 
+import { formatCount, formatPercent } from "@/lib/format";
 import { computeQuality } from "@/lib/quality";
 import { useSession } from "@/lib/store";
-
-const numberFr = new Intl.NumberFormat("fr-FR");
 
 function StatCard({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
@@ -28,17 +27,17 @@ export function QualitySummary() {
 
   return (
     <section aria-label="Qualité des données" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-      <StatCard label="Lignes" value={numberFr.format(report.rowCount)} />
-      <StatCard label="Colonnes" value={numberFr.format(report.columnCount)} />
+      <StatCard label="Lignes" value={formatCount(report.rowCount)} />
+      <StatCard label="Colonnes" value={formatCount(report.columnCount)} />
       <StatCard
         label="Lignes dupliquées"
-        value={numberFr.format(report.duplicateRows)}
+        value={formatCount(report.duplicateRows)}
         hint={report.duplicateRows > 0 ? "À examiner avant analyse" : "Aucun doublon détecté"}
       />
       <StatCard
         label="Valeurs manquantes"
-        value={numberFr.format(report.totalMissing)}
-        hint={`${missingPct.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} % des cellules`}
+        value={formatCount(report.totalMissing)}
+        hint={`${formatPercent(missingPct)} des cellules`}
       />
     </section>
   );

@@ -25,13 +25,14 @@ QQ_MAX_POINTS = 1000
 ALPHA = 0.05
 
 
-def clean_values(values: list[Any]) -> np.ndarray:
+def clean_values(values: list[Any] | np.ndarray) -> np.ndarray:
     """Ne conserve que les valeurs numériques finies."""
-    arr = np.asarray(
-        [v for v in values if isinstance(v, (int, float)) and not isinstance(v, bool)],
-        dtype=float,
-    )
-    return arr[np.isfinite(arr)]
+    if not isinstance(values, np.ndarray):
+        values = np.asarray(
+            [v for v in values if isinstance(v, (int, float)) and not isinstance(v, bool)],
+            dtype=float,
+        )
+    return values[np.isfinite(values)]
 
 
 def _round(x: float, digits: int = 6) -> float:
@@ -168,7 +169,7 @@ def interpret_numeric(stats_block: dict, normality: dict | None) -> str:
     return " ".join(parts)
 
 
-def univariate_numeric(values: list[Any]) -> dict:
+def univariate_numeric(values: list[Any] | np.ndarray) -> dict:
     """Analyse univariée complète d'une variable quantitative."""
     x = clean_values(values)
     if x.size == 0:

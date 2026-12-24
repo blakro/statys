@@ -5,13 +5,12 @@
  * onglets d'analyse : chaque analyse effectuée devient une section
  * exportable du rapport PDF (graphique + tableau + interprétation).
  *
- * Les figures sont stockées sous forme de spécifications Plotly
- * (data + layout) puis converties en PNG au moment de la génération —
- * les graphiques du PDF sont donc identiques à ceux de l'écran.
+ * Les figures sont les mêmes spécifications Plotly que celles affichées à
+ * l'écran, converties en PNG au moment de la génération.
  */
 
-import type { Layout } from "plotly.js";
-import type { Trace } from "@/components/PlotlyChart";
+import { formatCount } from "./format";
+import type { Figure } from "./plotly";
 
 export type ReportKind =
   | "univariate-numeric"
@@ -30,16 +29,35 @@ export const REPORT_KIND_LABELS: Record<ReportKind, string> = {
   "correlation-matrix": "Matrice de corrélation",
 };
 
-export interface ReportFigure {
-  title: string;
-  data: Trace[];
-  layout: Partial<Layout>;
-}
-
+/** Tableau affiché à l'écran et repris dans le rapport : libellé, puis valeurs déjà mises en forme. */
 export interface ReportTableSpec {
   title: string;
   columns: string[];
-  rows: (string | number)[][];
+  rows: string[][];
+  /** Nombre réel de lignes, quand `rows` n'en contient que les premières. */
+  totalRows?: number;
+}
+
+/** Au-delà, un tableau ne tiendrait plus sur la page. */
+const MAX_PDF_ROWS = 30;
+const MAX_PDF_COLUMNS = 13;
+
+/** Raccourcit un tableau pour le PDF ; son titre dit ce qui n'y figure pas. */
+export function printableTable(table: ReportTableSpec): Omit<ReportTableSpec, "totalRows"> {
+  const { title, columns, rows, totalRows = rows.length } = table;
+  const cuts = [
+    totalRows > MAX_PDF_ROWS
+      ? `${MAX_PDF_ROWS} premières lignes sur ${formatCount(totalRows)}`
+      : null,
+    columns.length > MAX_PDF_COLUMNS
+      ? `${MAX_PDF_COLUMNS - 1} premières colonnes sur ${columns.length - 1}`
+      : null,
+  ].filter(Boolean);
+  return {
+    title: cuts.length > 0 ? `${title} — ${cuts.join(", ")}` : title,
+    columns: columns.slice(0, MAX_PDF_COLUMNS),
+    rows: rows.slice(0, MAX_PDF_ROWS).map((row) => row.slice(0, MAX_PDF_COLUMNS)),
+  };
 }
 
 export interface ReportEntry {
@@ -51,41 +69,7 @@ export interface ReportEntry {
   title: string;
   subtitle: string;
   interpretation: string;
-  figures: ReportFigure[];
+  figures: Figure[];
   tables: ReportTableSpec[];
   createdAt: number;
-}
-
-/** Mise en forme d'export : fond blanc, dimensions fixes pour le PDF. */
-const EXPORT_LAYOUT: Partial<Layout> = {
-  paper_bgcolor: "#ffffff",
-  plot_bgcolor: "#ffffff",
-  width: 900,
-  height: 430,
-  margin: { l: 64, r: 24, t: 28, b: 52 },
-  font: { family: "Helvetica, Arial, sans-serif", size: 13, color: "#334155" },
-  separators: ", ",
-};
-
-/** Sous-échantillonnage régulier pour les figures du rapport (poids du PDF). */
-export function downsample<T>(values: T[], max: number): T[] {
-  if (values.length <= max) return values;
-  const step = values.length / max;
-  const out: T[] = [];
-  for (let i = 0; i < max; i++) out.push(values[Math.floor(i * step)]);
-  return out;
-}
-
-/** Convertit une figure du journal en PNG (data URI), sans montage DOM. */
-export async function figureToPng(figure: ReportFigure, scale: number): Promise<string> {
-  const Plotly = (await import("plotly.js")) as unknown as {
-    toImage: (
-      fig: { data: unknown[]; layout: unknown },
-      opts: { format: string; width: number; height: number; scale: number }
-    ) => Promise<string>;
-  };
-  return Plotly.toImage(
-    { data: figure.data as unknown[], layout: { ...figure.layout, ...EXPORT_LAYOUT } },
-    { format: "png", width: 900, height: 430, scale }
-  );
 }

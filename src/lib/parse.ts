@@ -27,14 +27,13 @@ import {
   parseNumber,
   sampleColumn,
 } from "./detect";
+import { formatCount, plural } from "./format";
 
 /** Nombre maximal de lignes chargées en mémoire pour l'aperçu et les analyses. */
 export const MAX_ROWS = 500_000;
 
 /** Lignes examinées pour repérer un titre au-dessus de l'en-tête. */
 const HEADER_SCAN_ROWS = 50;
-
-const numberFr = new Intl.NumberFormat("fr-FR");
 
 export class ParseError extends Error {}
 
@@ -243,8 +242,8 @@ function buildTable(cells: RawCell[][]): {
   const rows = cells.slice(titleRows + 1, titleRows + 1 + MAX_ROWS);
   if (available > MAX_ROWS) {
     warnings.push(
-      `Fichier tronqué : seules les ${numberFr.format(MAX_ROWS)} premières lignes sur ` +
-        `${numberFr.format(available)} sont chargées et analysées.`
+      `Fichier tronqué : seules les ${formatCount(MAX_ROWS)} premières lignes sur ` +
+        `${formatCount(available)} sont chargées et analysées.`
     );
   }
 
@@ -262,7 +261,7 @@ function buildTable(cells: RawCell[][]): {
   if (overflowing > 0) {
     const first = `Colonne ${header.length + 1}`;
     warnings.push(
-      `${numberFr.format(overflowing)} ligne${overflowing > 1 ? "s comptent" : " compte"} plus de valeurs que ` +
+      `${plural(overflowing, "ligne compte", "lignes comptent")} plus de valeurs que ` +
         `l'en-tête : elles sont conservées à partir de « ${first} ». Vérifiez le délimiteur du fichier.`
     );
   }

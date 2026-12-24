@@ -3,11 +3,10 @@
 import { useMemo, useState } from "react";
 import { isMissing } from "@/lib/dataset";
 import { convertCell } from "@/lib/detect";
+import { formatCount, formatDay, formatExact } from "@/lib/format";
 import { useSession } from "@/lib/store";
 
 const PAGE_SIZE = 50;
-const numberFr = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 6 });
-const dateFr = new Intl.DateTimeFormat("fr-FR");
 
 /** Aperçu paginé du jeu de données — seules les lignes affichées sont rendues. */
 export function DataPreview() {
@@ -26,8 +25,8 @@ export function DataPreview() {
         if (isMissing(raw)) return null;
         const v = convertCell(raw, col.type, col.numberFormat);
         if (v === null) return { invalid: true, display: String(raw) };
-        if (typeof v === "number") return { invalid: false, display: numberFr.format(v) };
-        if (v instanceof Date) return { invalid: false, display: dateFr.format(v) };
+        if (typeof v === "number") return { invalid: false, display: formatExact(v) };
+        if (v instanceof Date) return { invalid: false, display: formatDay(v) };
         return { invalid: false, display: v };
       })
     );
@@ -43,9 +42,9 @@ export function DataPreview() {
         <div>
           <h2 className="text-sm font-semibold text-navy-950">Aperçu</h2>
           <p className="text-xs text-slate-500">
-            Lignes {numberFr.format(start + 1)}–
-            {numberFr.format(Math.min(start + PAGE_SIZE, dataset.rows.length))} sur{" "}
-            {numberFr.format(dataset.rows.length)}
+            Lignes {formatCount(start + 1)}–
+            {formatCount(Math.min(start + PAGE_SIZE, dataset.rows.length))} sur{" "}
+            {formatCount(dataset.rows.length)}
           </p>
         </div>
         <div className="flex items-center gap-2">

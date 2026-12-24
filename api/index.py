@@ -14,8 +14,9 @@ sur disque. Aucune donnée cliente n'est stockée côté serveur.
 import datetime
 import platform
 
+import numpy as np
 import scipy
-from fastapi import FastAPI, HTTPException, Response
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
 try:
@@ -38,6 +39,9 @@ except ImportError:  # Exécution comme module isolé (fonction serverless Verce
     from _report import PdfEngineUnavailable, render_pdf
     from _stats import univariate_numeric
 
+# Même plafond que l'import côté navigateur (MAX_ROWS dans src/lib/parse.ts).
+MAX_ROWS = 500_000
+
 app = FastAPI(
     title="Statys — moteur statistique",
     docs_url="/api/py/docs",
@@ -55,21 +59,38 @@ def health() -> dict:
     }
 
 
-class NumericColumn(BaseModel):
-    """Valeurs d'une colonne quantitative ; null = valeur manquante ou invalide."""
+async def float64_values(request: Request) -> np.ndarray:
+    """
+    Colonne quantitative reçue en binaire : float64 petit-boutiste, NaN = valeur
+    manquante. À 8 octets par valeur, les 500 000 lignes d'un fichier tiennent
+    dans les 4,5 Mo que Vercel accepte ; en JSON, il fallait en écarter.
+    """
+    body = await request.body()
+    if len(body) > MAX_ROWS * 8:
+        raise HTTPException(status_code=413, detail="volume de données trop important")
+    if len(body) % 8:
+        raise HTTPException(status_code=422, detail="corps de requête incomplet")
+    return np.frombuffer(body, dtype="<f8")
 
-    values: list[float | None] = Field(..., max_length=300_000)
 
-
-@app.post("/api/py/univariate/numeric")
-def api_univariate_numeric(payload: NumericColumn) -> dict:
+@app.post(
+    "/api/py/univariate/numeric",
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "description": "Valeurs float64 petit-boutistes concaténées ; NaN = manquante.",
+            "content": {"application/octet-stream": {"schema": {"type": "string", "format": "binary"}}},
+        }
+    },
+)
+def api_univariate_numeric(values: np.ndarray = Depends(float64_values)) -> dict:
     """
     Analyse univariée d'une variable quantitative : statistiques descriptives,
     test de normalité (Shapiro-Wilk si n < 5000, sinon D'Agostino-Pearson)
     et données du QQ-plot.
     """
     try:
-        return univariate_numeric(payload.values)
+        return univariate_numeric(values)
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e))
 
@@ -77,8 +98,8 @@ def api_univariate_numeric(payload: NumericColumn) -> dict:
 class NumericPair(BaseModel):
     """Deux colonnes quantitatives alignées ligne à ligne (null = manquant)."""
 
-    x: list[float | None] = Field(..., max_length=300_000)
-    y: list[float | None] = Field(..., max_length=300_000)
+    x: list[float | None] = Field(..., max_length=MAX_ROWS)
+    y: list[float | None] = Field(..., max_length=MAX_ROWS)
 
 
 @app.post("/api/py/bivariate/numeric-numeric")
@@ -123,7 +144,7 @@ def api_bivariate_categorical_numeric(payload: GroupedValues) -> dict:
     (Student / Welch / Mann-Whitney / ANOVA / ANOVA de Welch / Kruskal-Wallis)
     et taille d'effet systématique.
     """
-    if sum(len(v) for v in payload.groups.values()) > 300_000:
+    if sum(len(v) for v in payload.groups.values()) > MAX_ROWS:
         raise HTTPException(status_code=422, detail="volume de données trop important")
     try:
         return categorical_numeric(payload.groups, payload.include_ks)

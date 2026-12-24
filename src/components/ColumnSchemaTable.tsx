@@ -1,6 +1,7 @@
 "use client";
 
 import { COLUMN_TYPE_LABELS, ColumnType } from "@/lib/dataset";
+import { formatCount, formatPercent, plural } from "@/lib/format";
 import { computeQuality, countUnreadable } from "@/lib/quality";
 import { useSession } from "@/lib/store";
 
@@ -10,8 +11,6 @@ const TYPE_BADGE_STYLES: Record<ColumnType, string> = {
   date: "bg-emerald-50 text-emerald-700",
   text: "bg-slate-100 text-slate-600",
 };
-
-const numberFr = new Intl.NumberFormat("fr-FR");
 
 /**
  * Schéma des colonnes : type détecté + conversion manuelle (l'utilisateur peut
@@ -77,9 +76,9 @@ export function ColumnSchemaTable() {
                   <td className="px-4 py-2 text-right tabular-nums text-slate-600">
                     {q.missing > 0 && (
                       <span className={q.missingPct > 20 ? "font-medium text-red-600" : ""}>
-                        {numberFr.format(q.missing)}{" "}
+                        {formatCount(q.missing)}{" "}
                         <span className="text-xs text-slate-500">
-                          ({q.missingPct.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %)
+                          ({formatPercent(q.missingPct)})
                         </span>
                       </span>
                     )}
@@ -92,12 +91,12 @@ export function ColumnSchemaTable() {
                         title="Valeurs qui ne correspondent pas au type de la colonne : elles sont exclues des calculs."
                       >
                         {q.missing > 0 && "+ "}
-                        {numberFr.format(unreadable)} illisible{unreadable > 1 ? "s" : ""}
+                        {plural(unreadable, "illisible")}
                       </div>
                     )}
                   </td>
                   <td className="px-4 py-2 text-right tabular-nums text-slate-600">
-                    {numberFr.format(q.distinct)}
+                    {formatCount(q.distinct)}
                   </td>
                 </tr>
               );

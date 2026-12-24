@@ -6,8 +6,7 @@
  * session afin de ne pas recalculer une analyse déjà exécutée.
  */
 
-/** Limite de valeurs envoyées à l'API (borne du corps de requête Vercel ~4,5 Mo). */
-export const MAX_API_VALUES = 300_000;
+import { fitColumns, fitGroups, Sample } from "./sampling";
 
 export interface NumericStats {
   n: number;
@@ -56,46 +55,86 @@ export interface UnivariateNumericResult {
   excluded: number;
 }
 
-export class ApiError extends Error {}
-
-const cache = new Map<string, unknown>();
-
-async function postJson<T>(url: string, body: unknown, cacheKey: string): Promise<T> {
-  if (cache.has(cacheKey)) return cache.get(cacheKey) as T;
-
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-
-  if (!res.ok) {
-    const detail = (await res.json().catch(() => null)) as { detail?: string } | null;
-    throw new ApiError(
-      detail?.detail ??
-        `Le moteur statistique a répondu ${res.status}. En local, vérifiez que l'API Python tourne (npm run dev).`
-    );
+/** Échec d'un appel au serveur, avec un message destiné à l'utilisateur. */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    /** Faux quand les données elles-mêmes sont en cause : recommencer ne changerait rien. */
+    readonly retryable = true
+  ) {
+    super(message);
   }
-
-  const data = (await res.json()) as T;
-  cache.set(cacheKey, data);
-  return data;
 }
 
+/** Traduit une réponse en échec. Seuls les refus motivés du moteur (422) sont affichés tels quels. */
+async function toApiError(res: Response): Promise<ApiError> {
+  const body = (await res.json().catch(() => null)) as { detail?: unknown } | null;
+  const reason = typeof body?.detail === "string" ? body.detail : null;
+  switch (res.status) {
+    case 401:
+      return new ApiError(
+        "Votre session a expiré. Reconnectez-vous dans un autre onglet, puis réessayez ici : vos données y sont toujours."
+      );
+    case 403:
+      return new ApiError(reason ?? "Votre rôle ne permet pas cette action.", false);
+    case 413:
+      return new ApiError("Il y a trop de données à envoyer en une fois.", false);
+    case 422:
+      return new ApiError(reason ?? "Le moteur statistique a refusé ces données.", false);
+    default:
+      return new ApiError(
+        process.env.NODE_ENV === "development"
+          ? `Le serveur a répondu ${res.status}. Vérifiez que l'API Python tourne (npm run dev).`
+          : "Le moteur statistique ne répond pas. Réessayez dans quelques instants."
+      );
+  }
+}
+
+async function post(url: string, body: BodyInit, contentType: string): Promise<Response> {
+  let res: Response;
+  try {
+    res = await fetch(url, { method: "POST", headers: { "Content-Type": contentType }, body });
+  } catch {
+    throw new ApiError("Connexion au serveur impossible. Vérifiez votre réseau, puis réessayez.");
+  }
+  if (!res.ok) throw await toApiError(res);
+  return res;
+}
+
+const cache = new Map<string, Promise<unknown>>();
+
+/** Un même calcul n'est lancé qu'une fois ; un échec n'est pas retenu, pour pouvoir réessayer. */
+function cached<T>(cacheKey: string, compute: () => Promise<T>): Promise<T> {
+  const known = cache.get(cacheKey) as Promise<T> | undefined;
+  if (known) return known;
+  const result = compute();
+  cache.set(cacheKey, result);
+  result.catch(() => cache.delete(cacheKey));
+  return result;
+}
+
+async function postJson<T>(url: string, body: unknown): Promise<T> {
+  const res = await post(url, JSON.stringify(body), "application/json");
+  return (await res.json()) as T;
+}
+
+/** Résultat d'un calcul, avec l'échantillon utilisé si le fichier dépassait la limite d'envoi. */
+export type Sampled<T> = T & { sample: Sample | null };
+
 /**
- * Analyse univariée d'une variable quantitative. `cacheKey` doit identifier
- * la colonne et son contexte (fichier, type effectif, séparateur décimal).
+ * Analyse univariée d'une variable quantitative. Les valeurs partent en binaire
+ * (float64, NaN = manquante) : à 8 octets chacune, les 500 000 lignes d'un
+ * fichier tiennent dans une requête et le résultat porte toujours sur toutes.
  */
-export async function fetchUnivariateNumeric(
+export function fetchUnivariateNumeric(
   values: (number | null)[],
   cacheKey: string
 ): Promise<UnivariateNumericResult> {
-  const sent = values.length > MAX_API_VALUES ? values.slice(0, MAX_API_VALUES) : values;
-  return postJson<UnivariateNumericResult>(
-    "/api/py/univariate/numeric",
-    { values: sent },
-    `numeric:${cacheKey}`
-  );
+  return cached(`numeric:${cacheKey}`, async () => {
+    const bytes = Float64Array.from(values, (v) => v ?? NaN).buffer;
+    const res = await post("/api/py/univariate/numeric", bytes, "application/octet-stream");
+    return (await res.json()) as UnivariateNumericResult;
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -175,57 +214,70 @@ export interface CategoricalCategoricalResult {
 export interface CorrelationMatrixResult {
   variables: string[];
   method: string;
-  matrix: number[][];
-  pvalues: number[][];
+  /** null : corrélation non calculable (variable constante, moins de 3 paires complètes). */
+  matrix: (number | null)[][];
+  pvalues: (number | null)[][];
 }
 
-export async function fetchNumericNumeric(
+export function fetchNumericNumeric(
   x: (number | null)[],
   y: (number | null)[],
   cacheKey: string
-): Promise<NumericNumericResult> {
-  return postJson<NumericNumericResult>(
-    "/api/py/bivariate/numeric-numeric",
-    { x: x.slice(0, MAX_API_VALUES), y: y.slice(0, MAX_API_VALUES) },
-    `nn:${cacheKey}`
-  );
+): Promise<Sampled<NumericNumericResult>> {
+  return cached(`nn:${cacheKey}`, async () => {
+    const { columns, sample } = fitColumns([x, y]);
+    const result = await postJson<NumericNumericResult>("/api/py/bivariate/numeric-numeric", {
+      x: columns[0],
+      y: columns[1],
+    });
+    return { ...result, sample };
+  });
 }
 
-export async function fetchCategoricalNumeric(
-  groups: Record<string, (number | null)[]>,
+export function fetchCategoricalNumeric(
+  groups: Record<string, number[]>,
   includeKs: boolean,
   cacheKey: string
-): Promise<CategoricalNumericResult> {
-  return postJson<CategoricalNumericResult>(
-    "/api/py/bivariate/categorical-numeric",
-    { groups, include_ks: includeKs },
-    `cn:${cacheKey}:${includeKs}`
-  );
+): Promise<Sampled<CategoricalNumericResult>> {
+  return cached(`cn:${cacheKey}:${includeKs}`, async () => {
+    const fitted = fitGroups(groups);
+    const result = await postJson<CategoricalNumericResult>(
+      "/api/py/bivariate/categorical-numeric",
+      { groups: fitted.groups, include_ks: includeKs }
+    );
+    return { ...result, sample: fitted.sample };
+  });
 }
 
-export async function fetchCategoricalCategorical(
+export function fetchCategoricalCategorical(
   observed: number[][],
   rowLabels: string[],
   colLabels: string[],
   cacheKey: string
 ): Promise<CategoricalCategoricalResult> {
-  return postJson<CategoricalCategoricalResult>(
-    "/api/py/bivariate/categorical-categorical",
-    { observed, row_labels: rowLabels, col_labels: colLabels },
-    `cc:${cacheKey}`
+  return cached(`cc:${cacheKey}`, () =>
+    postJson("/api/py/bivariate/categorical-categorical", {
+      observed,
+      row_labels: rowLabels,
+      col_labels: colLabels,
+    })
   );
 }
 
-export async function fetchCorrelationMatrix(
+export function fetchCorrelationMatrix(
   columns: Record<string, (number | null)[]>,
   method: string,
   cacheKey: string
-): Promise<CorrelationMatrixResult> {
-  return postJson<CorrelationMatrixResult>(
-    "/api/py/bivariate/correlation-matrix",
-    { columns, method },
-    `cm:${cacheKey}:${method}`
-  );
+): Promise<Sampled<CorrelationMatrixResult>> {
+  return cached(`cm:${cacheKey}:${method}`, async () => {
+    const names = Object.keys(columns);
+    const fitted = fitColumns(Object.values(columns));
+    const result = await postJson<CorrelationMatrixResult>("/api/py/bivariate/correlation-matrix", {
+      columns: Object.fromEntries(names.map((name, i) => [name, fitted.columns[i]])),
+      method,
+    });
+    return { ...result, sample: fitted.sample };
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -267,15 +319,7 @@ export interface ReportPayload {
 
 /** Génère le rapport PDF (pas de cache : chaque export est un événement). */
 export async function fetchReportPdf(payload: ReportPayload): Promise<Blob> {
-  const res = await fetch("/api/py/report/pdf", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-  if (!res.ok) {
-    const detail = (await res.json().catch(() => null)) as { detail?: string } | null;
-    throw new ApiError(detail?.detail ?? `Échec de la génération du rapport (${res.status}).`);
-  }
+  const res = await post("/api/py/report/pdf", JSON.stringify(payload), "application/json");
   return res.blob();
 }
 

@@ -3,13 +3,13 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useSession } from "@/lib/store";
-import { figureToPng, REPORT_KIND_LABELS, ReportEntry } from "@/lib/report";
+import { formatCount } from "@/lib/format";
+import { figureToPng } from "@/lib/plotly";
+import { printableTable, REPORT_KIND_LABELS, ReportEntry } from "@/lib/report";
 import { ApiError, fetchReportPdf, ReportPayload } from "@/lib/api";
 import { COLUMN_TYPE_LABELS } from "@/lib/dataset";
 import { canExportPdf } from "@/lib/roles";
 import { useIdentity } from "@/components/RoleProvider";
-
-const numberFr = new Intl.NumberFormat("fr-FR");
 
 /** Devises proposées à l'export (défaut FCFA — contexte UEMOA). */
 const CURRENCY_OPTIONS: { value: string; label: string }[] = [
@@ -145,7 +145,7 @@ export default function RapportPage() {
         subtitle: entry.subtitle,
         interpretation: entry.interpretation,
         images,
-        tables: entry.tables,
+        tables: entry.tables.map(printableTable),
       });
     }
     const d = dataset!;
@@ -203,7 +203,7 @@ export default function RapportPage() {
               sélectionnées)
             </h2>
             <p className="text-xs text-slate-500">
-              Jeu de données : {dataset.fileName} — {numberFr.format(dataset.rows.length)} lignes,{" "}
+              Jeu de données : {dataset.fileName} — {formatCount(dataset.rows.length)} lignes,{" "}
               {Object.entries(typesSummary)
                 .map(([t, n]) => `${n} ${t.toLowerCase()}${n > 1 ? "s" : ""}`)
                 .join(", ")}
@@ -403,7 +403,7 @@ export default function RapportPage() {
             </p>
             {phase.step === "done" && (
               <p className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
-                Rapport généré ({numberFr.format(Math.round(phase.size / 1024))} Ko).{" "}
+                Rapport généré ({formatCount(Math.round(phase.size / 1024))} Ko).{" "}
                 <a href={phase.url} download={phase.fileName} className="font-medium underline">
                   Télécharger à nouveau
                 </a>

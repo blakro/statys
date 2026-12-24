@@ -11,15 +11,35 @@ import { categoricalLabel, convertCell, numericColumn } from "./detect";
 /** Nombre maximal de modalités croisables (au-delà, l'analyse perd son sens). */
 export const MAX_CROSS_MODALITIES = 30;
 
+/** Ordre alphabétique français, où « T2 » précède « T10 ». */
+const byLabel = new Intl.Collator("fr", { numeric: true }).compare;
+
 /** Valeurs d'une variable quantitative, dans l'ordre des lignes (null = manquante). */
 export function numericValues(dataset: Dataset, name: string): (number | null)[] {
   const i = dataset.columns.findIndex((c) => c.name === name);
   return numericColumn(dataset.rows, i, dataset.columns[i].numberFormat);
 }
 
+/** Ne garde que les lignes où les deux variables sont renseignées. */
+export function completePairs(
+  x: (number | null)[],
+  y: (number | null)[]
+): { x: number[]; y: number[] } {
+  const pairs = { x: [] as number[], y: [] as number[] };
+  for (let i = 0; i < x.length; i++) {
+    const a = x[i];
+    const b = y[i];
+    if (a === null || b === null) continue;
+    pairs.x.push(a);
+    pairs.y.push(b);
+  }
+  return pairs;
+}
+
 /**
- * Regroupe les valeurs quantitatives par modalité de la variable qualitative.
- * Les lignes où l'une des deux valeurs manque sont ignorées.
+ * Regroupe les valeurs quantitatives par modalité de la variable qualitative,
+ * dans l'ordre des libellés. Les lignes où l'une des deux valeurs manque sont
+ * ignorées.
  */
 export function groupNumericByCategory(
   dataset: Dataset,
@@ -29,8 +49,7 @@ export function groupNumericByCategory(
   const ci = dataset.columns.findIndex((c) => c.name === categoricalName);
   const ni = dataset.columns.findIndex((c) => c.name === numericName);
   const { numberFormat } = dataset.columns[ni];
-  // Sans prototype : une modalité nommée « constructor » reste une clé ordinaire.
-  const groups: Record<string, number[]> = Object.create(null);
+  const byModality = new Map<string, number[]>();
   let excluded = 0;
   for (const row of dataset.rows) {
     const rawCat = row[ci] ?? null;
@@ -40,12 +59,14 @@ export function groupNumericByCategory(
       continue;
     }
     const label = categoricalLabel(rawCat);
-    (groups[label] ??= []).push(num);
+    const group = byModality.get(label);
+    if (group) group.push(num);
+    else byModality.set(label, [num]);
   }
   return {
-    groups,
+    groups: Object.fromEntries([...byModality].sort(([a], [b]) => byLabel(a, b))),
     excluded,
-    tooManyGroups: Object.keys(groups).length > MAX_CROSS_MODALITIES,
+    tooManyGroups: byModality.size > MAX_CROSS_MODALITIES,
   };
 }
 
