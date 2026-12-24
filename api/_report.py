@@ -21,6 +21,7 @@ import datetime
 import os
 import pathlib
 import re
+import tempfile
 
 from jinja2 import Environment, BaseLoader, select_autoescape
 
@@ -482,9 +483,8 @@ class PdfEngineUnavailable(RuntimeError):
 #: Pango/Cairo et leurs dépendances ne sont pas fournies par le runtime Python
 #: serverless de Vercel (voir README, section « Déploiement Vercel »). Une
 #: copie minimale (Pango, HarfBuzz, Fontconfig, Freetype... + police DejaVu)
-#: est vendue ici en secours, activée systématiquement quand elle est présente
-#: (voir render_pdf : mélanger ces bibliothèques avec une éventuelle version
-#: système déjà chargée provoquerait un conflit d'ABI).
+#: est vendue ici, et préférée à celle du système (voir render_pdf : mélanger
+#: les deux provoquerait un conflit d'ABI).
 _VENDOR_DIR = pathlib.Path(__file__).parent / "_vendor" / "weasyprint"
 
 
@@ -499,37 +499,41 @@ _VENDOR_DIR = pathlib.Path(__file__).parent / "_vendor" / "weasyprint"
 #: Les .so vendus ont chacun un RUNPATH=$ORIGIN (patchelf, lors de la
 #: préparation du vendor) : leurs propres dépendances transitives (glib,
 #: freetype, harfbuzz — y compris la paire circulaire freetype↔harfbuzz) se
-#: résolvent donc automatiquement dans ce même dossier, sans dépendre de
-#: l'ordre de chargement ni des bibliothèques déjà présentes sur le système.
+#: résolvent donc automatiquement dans ce même dossier. La première dépend de
+#: toutes les autres (sauf harfbuzz-subset) : si une seule est inutilisable
+#: ici, rien n'est chargé et la copie du système peut servir à la place.
 _VENDOR_LIB_ENTRYPOINTS = (
+    "libpangoft2-1.0.so.0",
     "libgobject-2.0.so.0",
     "libpango-1.0.so.0",
     "libharfbuzz.so.0",
     "libharfbuzz-subset.so.0",
     "libfontconfig.so.1",
-    "libpangoft2-1.0.so.0",
 )
 
 
 def _activate_vendored_native_libs() -> None:
-    lib_dir = _VENDOR_DIR / "lib"
-    if not lib_dir.is_dir():
-        return
-
     import ctypes
 
-    for name in _VENDOR_LIB_ENTRYPOINTS:
-        path = lib_dir / name
-        if path.is_file():
-            ctypes.CDLL(str(path))
+    try:
+        for name in _VENDOR_LIB_ENTRYPOINTS:
+            ctypes.CDLL(str(_VENDOR_DIR / "lib" / name))
+    except OSError:
+        # macOS, Windows, Linux sans libxml2.so.2 : WeasyPrint cherchera les
+        # bibliothèques du système.
+        pass
 
-    fontconfig_conf = pathlib.Path("/tmp/statys-fonts.conf")
+
+def _use_vendored_font() -> None:
+    """Même police partout, donc même mise en page."""
+    tmp = pathlib.Path(tempfile.gettempdir())
+    fontconfig_conf = tmp / "statys-fonts.conf"
     fontconfig_conf.write_text(
         '<?xml version="1.0"?>\n'
         '<!DOCTYPE fontconfig SYSTEM "fonts.dtd">\n'
         "<fontconfig>\n"
         f'  <dir>{_VENDOR_DIR / "fonts" / "dejavu-sans-fonts"}</dir>\n'
-        '  <cachedir>/tmp/statys-fontconfig-cache</cachedir>\n'
+        f'  <cachedir>{tmp / "statys-fontconfig-cache"}</cachedir>\n'
         "</fontconfig>\n"
     )
     os.environ["FONTCONFIG_FILE"] = str(fontconfig_conf)
@@ -545,12 +549,13 @@ def render_pdf(payload: dict) -> bytes:
         # dans le processus, charger ensuite une version vendue en parallèle
         # provoquerait un conflit d'ABI entre les deux copies.
         _activate_vendored_native_libs()
+        _use_vendored_font()
 
         from weasyprint import HTML  # import différé : dépendance native lourde
 
         return HTML(string=html).write_pdf()
     except OSError as e:
-        # Bibliothèques natives (Pango/Cairo) absentes de l'environnement serverless.
+        # Ni la copie embarquée ni celle du système ne sont utilisables.
         raise PdfEngineUnavailable(
             "Le moteur de génération PDF est indisponible sur cet environnement "
             "(dépendance native manquante)."

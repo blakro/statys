@@ -99,6 +99,10 @@ L'application est disponible sur http://localhost:3000 (connexion avec
 `DEMO_EMAIL` / `DEMO_PASSWORD`), l'API Python sur
 http://localhost:8000/api/py/docs.
 
+L'export PDF ne demande aucune installation sur la plupart des Linux x86-64.
+Ailleurs (macOS, Windows, Linux sans `libxml2.so.2`), installez Pango comme
+l'indique la [documentation de WeasyPrint](https://doc.courtbouillon.org/weasyprint/stable/first_steps.html#installation).
+
 ## Tests
 
 ```bash
@@ -131,12 +135,12 @@ Points de vigilance :
 - WeasyPrint s'appuie sur les bibliothèques natives Pango/HarfBuzz/Fontconfig,
   absentes du runtime Python serverless de Vercel. Une copie minimale (~15 Mo,
   build Amazon Linux 2023 / Python 3.12 assortie d'une police DejaVu) est
-  vendue dans `api/_vendor/weasyprint/` et chargée automatiquement par
-  `_report.py` quand elle est présente — voir les commentaires de
-  `_activate_vendored_native_libs()` pour le détail du mécanisme (préchargement
-  par chemin absolu + RUNPATH `$ORIGIN`, LD_LIBRARY_PATH étant inefficace une
-  fois le processus démarré). Si l'export échoue quand même, l'API répond une
-  503 explicite plutôt qu'un crash ASGI brut.
+  vendue dans `api/_vendor/weasyprint/` et chargée par `_report.py`, qui se
+  rabat sur celles du système si elle est inutilisable — voir
+  `_VENDOR_LIB_ENTRYPOINTS` pour le détail du mécanisme (préchargement par
+  chemin absolu + RUNPATH `$ORIGIN`, LD_LIBRARY_PATH étant inefficace une fois
+  le processus démarré). Si l'export échoue quand même, l'API répond une 503
+  explicite plutôt qu'un crash ASGI brut.
 
 ## Spécificités des fichiers français
 

@@ -6,12 +6,17 @@ Tests du générateur de rapport PDF.
 
 import base64
 import datetime
+import pathlib
+import shutil
+import subprocess
+import sys
 
 import pytest
 
 from _report import (
     MAX_TABLE_ROWS,
     MAX_UNSPLIT_ROWS,
+    _VENDOR_DIR as VENDOR_DIR,
     _safe_color,
     build_report_html,
     format_currency,
@@ -229,3 +234,25 @@ class TestRenderPdf:
         pdf = render_pdf(payload)
         assert pdf[:5] == b"%PDF-"
         assert len(pdf) > 10_000
+
+    @pytest.mark.skipif(sys.platform != "linux", reason="la copie embarquée est faite pour Linux")
+    def test_copie_embarquee_inutilisable(self, tmp_path):
+        """Il lui manque une bibliothèque : rien n'en est chargé, tout viendra du système."""
+        vendor = tmp_path / "weasyprint"
+        shutil.copytree(VENDOR_DIR, vendor)
+        fontconfig = vendor / "lib" / "libfontconfig.so.1"
+        fontconfig.write_bytes(fontconfig.read_bytes().replace(b"libxml2.so.2", b"libabsente.9"))
+        script = (
+            "import pathlib, sys, _report\n"
+            "_report._VENDOR_DIR = pathlib.Path(sys.argv[1])\n"
+            "_report._activate_vendored_native_libs()\n"
+            "print(sys.argv[1] in pathlib.Path('/proc/self/maps').read_text())\n"
+        )
+        # Processus à part : les autres tests ont déjà chargé la vraie copie.
+        run = subprocess.run(
+            [sys.executable, "-c", script, str(vendor)],
+            cwd=pathlib.Path(__file__).parent,
+            capture_output=True,
+            text=True,
+        )
+        assert (run.stdout.strip(), run.returncode) == ("False", 0), run.stderr
