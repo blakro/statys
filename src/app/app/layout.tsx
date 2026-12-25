@@ -29,7 +29,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               <div>
                 <div className="text-sm font-semibold leading-tight">Statys</div>
                 <div className="text-xs leading-tight text-navy-300">
-                  Analyse statistique bancaire
+                  Analyse pour la microfinance
                 </div>
               </div>
             </div>

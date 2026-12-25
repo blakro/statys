@@ -17,9 +17,9 @@ const geistMono = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Statys — Analyse statistique bancaire",
+  title: "Statys — Analyse pour la microfinance",
   description:
-    "Plateforme SaaS d'analyse statistique pour banques : import de données, analyses univariées et bivariées, rapports PDF.",
+    "Suivi du portefeuille de prêts et analyse statistique pour les institutions de microfinance : PAR 30, 90 et 180, analyses par agence, rapports PDF.",
 };
 
 /** Thème Clerk aligné sur la charte navy de la plateforme. */

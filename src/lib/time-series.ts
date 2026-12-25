@@ -33,7 +33,7 @@ export const PER_PERIOD: Record<PeriodUnit, string> = {
 export const MAX_PERIODS = 400;
 
 /**
- * Années retenues. Les systèmes bancaires notent « jamais » 31/12/9999 et
+ * Années retenues. Les logiciels de gestion notent « jamais » 31/12/9999 et
  * « inconnu » 01/01/1900 : une seule de ces dates étirerait l'axe sur des siècles.
  */
 const FIRST_YEAR = 1901;

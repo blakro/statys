@@ -64,6 +64,34 @@ describe("session d'analyse", () => {
   });
 });
 
+describe("colonnes du portefeuille", () => {
+  const portfolio = (id: string): ReportSection => ({ ...section(id), kind: "portfolio" });
+
+  it("retire du rapport toutes les sections du portefeuille quand une colonne change", async () => {
+    await importText("agence;encours;solde;retard\nA;100;90;0\nB;200;180;45");
+    session().addReportEntry(portfolio("portfolio"));
+    session().addReportEntry(portfolio("portfolio:agence"));
+    session().addReportEntry(section("encours", ["encours"]));
+
+    session().setPortfolioColumns({ outstanding: "solde" });
+
+    expect(session().portfolioColumns).toEqual({ outstanding: "solde" });
+    expect(session().reportEntries.map((e) => e.id)).toEqual(["encours"]);
+    expect(session().staleEntries).toHaveLength(2);
+  });
+
+  it("oublie les colonnes choisies quand un autre fichier est importé", async () => {
+    await importText("agence;encours\nA;100\nB;200");
+    session().setPortfolioColumns({ daysLate: "encours" });
+    session().setPortfolioDimension("agence");
+
+    await importText("caisse;encours\nA;100\nB;200");
+
+    expect(session().portfolioColumns).toEqual({});
+    expect(session().portfolioDimension).toBeNull();
+  });
+});
+
 describe("sections du rapport", () => {
   const state = () => session().reportEntries.map((e) => `${e.included ? "+" : "-"}${e.id}`);
 

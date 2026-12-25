@@ -4,7 +4,13 @@
  */
 
 import type { LayoutAxis } from "plotly.js";
-import { formatCoefficient, formatCount, formatNumber, formatPEquals } from "./format";
+import {
+  formatCoefficient,
+  formatCount,
+  formatNumber,
+  formatPEquals,
+  formatPercent,
+} from "./format";
 import { BoxStats } from "./numbers";
 import { downsample, Figure } from "./plotly";
 
@@ -15,6 +21,8 @@ const ACCENT = "#b45309";
 /** Valeurs manquantes et modalités regroupées. */
 const MUTED = "#cbd5e1";
 const SURFACE = "#ffffff";
+/** Repère réglementaire : une encre de texte, pour ne pas passer pour une série. */
+const NORM = "#475569";
 /** Texte posé sur une case claire. */
 const INK = "#0f1c2e";
 
@@ -23,6 +31,12 @@ const INK = "#0f1c2e";
  * voisines restent distinctes) : ne pas le modifier, ni recycler les couleurs.
  */
 const SERIES = ["#315493", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2"];
+
+/**
+ * Gravité du retard, de « moins de 30 jours » à « plus de 180 jours » : une seule
+ * teinte, de plus en plus foncée, car ces tranches ont un ordre.
+ */
+const DELAY_SHADES = ["#9db6db", "#6d93c8", "#41639f", "#233354"];
 
 /** Points isolés dessinés au plus sur une boîte à moustaches. */
 const MAX_OUTLIERS_SHOWN = 2000;
@@ -358,6 +372,105 @@ export function barFigure(title: string, shares: Share[]): Figure {
         autorange: "reversed",
       },
       bargap: 0.35,
+    },
+  };
+}
+
+/** Encours en retard par tranche, en % de l'encours total. */
+export function delayFigure(bands: { label: string; share: number }[]): Figure {
+  const labels = bands.map((b) => b.label);
+  const top = Math.max(...bands.map((b) => b.share));
+  return {
+    title: "Encours en retard, en % de l'encours total",
+    data: [
+      {
+        type: "bar",
+        x: labels,
+        y: bands.map((b) => b.share),
+        marker: { color: DELAY_SHADES },
+        text: bands.map((b) => formatPercent(b.share)),
+        textposition: "outside",
+        cliponaxis: false,
+        hovertemplate: "%{x} : %{text}<extra></extra>",
+      },
+    ],
+    layout: {
+      xaxis: horizontalCategories("Retard", labels),
+      // Sans aucun retard, l'axe garde une étendue lisible.
+      yaxis: { title: { text: "Part de l'encours (%)" }, ticksuffix: " %", range: [0, top * 1.15 || 5] },
+      bargap: 0.45,
+    },
+  };
+}
+
+/** PAR 30 de chaque groupe, décomposé par gravité du retard, face à la norme. */
+export function riskFigure(
+  title: string,
+  groups: { label: string; shares: number[]; total: string }[],
+  bands: readonly string[],
+  norm: number
+): Figure {
+  const labels = groups.map((g) => g.label);
+  const totals = groups.map((g) => g.shares.reduce((a, b) => a + b, 0));
+  const right = Math.max(norm, ...totals) * 1.25;
+  return {
+    title,
+    height: Math.max(220, groups.length * 30 + 130),
+    data: [
+      ...bands.map((name, j) => ({
+        type: "bar",
+        orientation: "h",
+        name,
+        x: groups.map((g) => g.shares[j]),
+        y: labels,
+        marker: { color: DELAY_SHADES[j + 1], line: { color: SURFACE, width: 1 } },
+        customdata: groups.map((g) => formatPercent(g.shares[j])),
+        hovertemplate: `%{y}, ${name} : %{customdata}<extra></extra>`,
+      })),
+      {
+        type: "scatter",
+        mode: "text",
+        x: totals,
+        y: labels,
+        text: groups.map((g) => ` ${g.total}`),
+        textposition: "middle right",
+        cliponaxis: false,
+        hoverinfo: "skip",
+        showlegend: false,
+      },
+    ],
+    layout: {
+      barmode: "stack",
+      showlegend: true,
+      legend: { orientation: "h", x: 0, y: 1, yanchor: "bottom", yref: "paper", traceorder: "normal" },
+      xaxis: { title: { text: "Part de l'encours du groupe (%)" }, ticksuffix: " %", range: [0, right] },
+      yaxis: { ...categoryAxis(labels, shorten), autorange: "reversed" },
+      bargap: 0.4,
+      shapes: [
+        {
+          type: "line",
+          x0: norm,
+          x1: norm,
+          y0: 0,
+          y1: 1,
+          yref: "paper",
+          line: { color: NORM, width: 1.5, dash: "dash" },
+        },
+      ],
+      annotations: [
+        {
+          x: norm,
+          y: 0,
+          yref: "paper",
+          yanchor: "bottom",
+          xanchor: "left",
+          xshift: 4,
+          text: `Norme ${formatPercent(norm)}`,
+          showarrow: false,
+          font: { color: NORM, size: 11 },
+          bgcolor: "rgba(255,255,255,0.85)",
+        },
+      ],
     },
   };
 }

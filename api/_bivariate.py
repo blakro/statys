@@ -126,7 +126,7 @@ def _interpret_correlations(res: dict) -> str:
     else:
         text = f"Aucune corrélation linéaire significative au seuil de 5 % {evidence}."
 
-    # Les montants bancaires ont presque toujours quelques valeurs extrêmes : l'écart entre
+    # Les montants de prêts ont presque toujours quelques valeurs extrêmes : l'écart entre
     # Pearson (valeurs) et Spearman (rangs) dit si elles faussent la conclusion.
     if p_rho <= ALPHA and abs(rho) - abs(r) >= 0.1:
         text += (

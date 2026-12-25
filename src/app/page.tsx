@@ -85,25 +85,25 @@ const FEATURES = [
     step: "1",
     accent: "bg-[#f0b429] text-navy-950",
     title: "Import aux conventions locales",
-    body: "CSV « ; » ou Excel, virgule décimale, dates jj/mm/aaaa, encodage Latin-1 des vieux exports de core banking : les types sont détectés et corrigeables, et une écriture ambiguë comme 950.000 vous est signalée.",
+    body: "CSV « ; » ou Excel, virgule décimale, dates jj/mm/aaaa, encodage Latin-1 des vieux logiciels de gestion : les types sont détectés et corrigeables, et une écriture ambiguë comme 950.000 vous est signalée.",
   },
   {
     step: "2",
     accent: "bg-emerald-400 text-navy-950",
-    title: "Analyses univariées",
-    body: "Histogramme, boîte à moustaches, QQ-plot, statistiques descriptives et test de normalité adapté à l'effectif ; fréquences des variables qualitatives ; évolution et tendance des dates, du jour à l'année.",
+    title: "Suivi du portefeuille",
+    body: "PAR 30, 90 et 180 comparés aux normes de la BCEAO, encours par ancienneté du retard, prêt moyen — pour toute l'institution, puis par agence, agent de crédit, produit, sexe ou cycle de prêt.",
   },
   {
     step: "3",
     accent: "bg-sky-400 text-navy-950",
-    title: "Analyses bivariées",
-    body: "Corrélations avec intervalles de confiance, comparaisons de groupes avec le test qui convient (Student, Welch, ANOVA, Kruskal-Wallis…) puis deux à deux, tableaux croisés avec Khi-deux ou Fisher exact, montants dans le temps et délais entre deux dates.",
+    title: "Analyses statistiques",
+    body: "Pour comprendre d'où viennent les écarts : distributions, évolution dans le temps, comparaisons de groupes et tableaux croisés, avec le test qui convient (Student, Kruskal-Wallis, Khi-deux, Fisher…) choisi pour vous.",
   },
   {
     step: "4",
     accent: "bg-violet-400 text-navy-950",
     title: "Rapport PDF prêt à diffuser",
-    body: "Page de garde à vos couleurs et à votre logo, sommaire, interprétations automatiques, méthodologie, montants en FCFA, mention du secret bancaire UEMOA/BCEAO et bloc de signature.",
+    body: "Page de garde à vos couleurs et à votre logo, sommaire, interprétations automatiques, méthodologie, montants en FCFA, mention du secret professionnel et bloc de signature.",
   },
 ];
 
@@ -118,7 +118,7 @@ export default function Home() {
             <div>
               <div className="text-sm font-semibold leading-tight">Statys</div>
               <div className="text-xs leading-tight text-navy-300">
-                Analyse statistique bancaire
+                Analyse pour la microfinance
               </div>
             </div>
           </div>
@@ -150,18 +150,18 @@ export default function Home() {
         <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 py-20 sm:px-6 lg:grid-cols-[3fr_2fr]">
           <div>
             <p className="text-sm uppercase tracking-[0.2em] text-navy-300">
-              Pour les banques et institutions financières de la zone UEMOA
+              Pour les institutions de microfinance de la zone UEMOA
             </p>
             <h1 className="mt-4 text-4xl font-bold leading-tight tracking-tight sm:text-5xl">
-              De l&apos;export core banking au rapport statistique,{" "}
+              De la liste de vos prêts au PAR par agence,{" "}
               <span className="bg-gradient-to-r from-[#f0b429] to-amber-300 bg-clip-text text-transparent">
-                sans que les données quittent l&apos;analyste
+                sans rien stocker de vos données
               </span>
             </h1>
             <p className="mt-6 max-w-xl text-lg text-navy-200">
-              Importez un fichier CSV ou Excel, explorez chaque variable avec les bons tests
-              statistiques — sélectionnés automatiquement — et exportez un rapport PDF en FCFA,
-              conforme aux usages de la place.
+              Importez un fichier CSV ou Excel : Statys calcule le portefeuille à risque, le compare
+              aux normes de la BCEAO, montre quelles agences et quels produits le portent, et en
+              fait un rapport PDF en FCFA.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link
@@ -185,21 +185,21 @@ export default function Home() {
               <div className="absolute left-0 top-0 h-full w-2 rounded-l-lg bg-[#f0b429]" />
               <div className="pl-2">
                 <div className="text-[10px] uppercase tracking-[0.18em] text-navy-300">
-                  Banque de Démonstration
+                  IMF de Démonstration
                 </div>
                 <div className="mt-10 text-lg font-bold leading-snug">
-                  Analyse du portefeuille crédit
+                  Suivi du portefeuille de prêts
                 </div>
                 <div className="mt-1 text-xs text-navy-300">
                   Rapport d&apos;analyse statistique
                 </div>
                 <div className="mt-12 space-y-1.5 border-t border-navy-700 pt-4 text-[10px] text-navy-200">
-                  <div>Niamey, le 18 juillet 2026</div>
-                  <div>Source : portefeuille-credit.csv — 320 lignes</div>
+                  <div>Niamey, le 30 novembre 2026</div>
+                  <div>Source : portefeuille-prets.csv — 640 lignes</div>
                   <div>Devise : FCFA — franc CFA (XOF)</div>
                 </div>
                 <div className="mt-4 inline-block rounded border border-navy-500 px-2 py-1 text-[8px] uppercase tracking-wider text-navy-200">
-                  Document confidentiel — secret bancaire
+                  Document confidentiel — secret professionnel
                 </div>
               </div>
             </div>
@@ -210,7 +210,7 @@ export default function Home() {
       {/* Confidentialité */}
       <section id="confidentialite" className="border-t border-navy-800">
         <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-          <h2 className="text-2xl font-bold tracking-tight">Conçu pour le secret bancaire</h2>
+          <h2 className="text-2xl font-bold tracking-tight">Conçu pour protéger vos emprunteurs</h2>
           <p className="mt-2 max-w-2xl text-navy-200">
             L&apos;architecture repose sur un principe simple : la plateforme n&apos;a pas besoin
             de conserver vos données pour les analyser.
@@ -272,8 +272,8 @@ export default function Home() {
             <div>
               <h2 className="text-lg font-semibold">Voyez-la fonctionner en deux minutes</h2>
               <p className="mt-1 max-w-xl text-sm text-navy-200">
-                Un jeu d&apos;exemple intégré — portefeuille crédit fictif de 320 dossiers en
-                FCFA, agences de Niamey à Agadez — permet d&apos;essayer tout le parcours sans
+                Un jeu d&apos;exemple intégré — portefeuille fictif de 640 microcrédits en FCFA,
+                agences de Niamey à Agadez — permet d&apos;essayer tout le parcours sans
                 préparer de fichier. Données générées, aucune donnée réelle.
               </p>
             </div>
@@ -292,7 +292,7 @@ export default function Home() {
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-8 sm:px-6 text-navy-300">
           <div className="flex items-center gap-3">
             <LogoMark size={28} />
-            <span className="text-sm">Statys — analyse statistique pour banques</span>
+            <span className="text-sm">Statys — analyse pour la microfinance</span>
           </div>
           <a
             href="mailto:mohblakro@gmail.com"

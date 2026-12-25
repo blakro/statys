@@ -73,12 +73,18 @@ export default function DonneesPage() {
                 Données prêtes pour l&apos;analyse
               </div>
               <div className="text-xs text-navy-700">
-                Vérifiez les types détectés ci-dessus, puis explorez chaque variable.
+                Vérifiez les types détectés ci-dessus, puis suivez vos prêts ou explorez chaque
+                variable.
               </div>
             </div>
-            <Link href="/app/univariee" className="btn-primary">
-              Passer à l&apos;analyse univariée →
-            </Link>
+            <div className="flex flex-wrap gap-3">
+              <Link href="/app/univariee" className="btn-ghost">
+                Analyse univariée
+              </Link>
+              <Link href="/app/portefeuille" className="btn-primary">
+                Passer au portefeuille →
+              </Link>
+            </div>
           </div>
         </>
       )}

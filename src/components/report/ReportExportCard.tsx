@@ -17,7 +17,7 @@ export function ReportExportCard({ identity }: { identity: SessionIdentity }) {
       {!allowed && (
         <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
           Votre rôle « Lecteur seul » ne permet pas d&apos;exporter de rapport. Demandez à un
-          administrateur de votre banque de vous passer « Analyste ».
+          administrateur de votre institution de vous passer « Analyste ».
         </p>
       )}
       <button

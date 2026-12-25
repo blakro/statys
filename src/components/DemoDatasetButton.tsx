@@ -3,11 +3,11 @@
 import { useState } from "react";
 import { useSession } from "@/lib/store";
 
-const DEMO_URL = "/demo/portefeuille-credit-demo.csv";
-const DEMO_FILE_NAME = "portefeuille-credit-demo.csv";
+const DEMO_URL = "/demo/portefeuille-microcredit-demo.csv";
+const DEMO_FILE_NAME = "portefeuille-microcredit-demo.csv";
 
 /**
- * Charge le jeu de démonstration (portefeuille crédit fictif en FCFA) par le
+ * Charge le jeu de démonstration (portefeuille de microcrédits fictif en FCFA) par le
  * même chemin qu'un fichier importé : détections, qualité et analyses
  * identiques à un vrai import.
  */
@@ -38,8 +38,9 @@ export function DemoDatasetButton() {
           Pas de fichier sous la main ?
         </div>
         <div className="text-xs text-slate-500">
-          Portefeuille crédit fictif d&apos;une banque nigérienne — 320 dossiers, montants en
-          FCFA, agences, secteurs, impayés. Données générées, aucune donnée réelle.
+          Portefeuille fictif d&apos;une institution de microfinance nigérienne au 30/11/2026 —
+          640 prêts en FCFA, agences, agents de crédit, groupes solidaires, jours de retard.
+          Données générées, aucune donnée réelle.
         </div>
       </div>
       <div className="flex flex-col items-end gap-1">

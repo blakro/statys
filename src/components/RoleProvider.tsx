@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Fournit l'identité de session (rôle Statys, libellé utilisateur, banque)
+ * Fournit l'identité de session (rôle Statys, libellé utilisateur, institution)
  * à toute l'application, quel que soit le mode d'authentification :
  *  - Clerk actif : rôle dérivé de l'organisation active ;
  *  - mode démo : analyste, sans organisation.
@@ -19,7 +19,7 @@ export interface SessionIdentity {
   role: StatysRole;
   /** Libellé affichable de l'utilisateur (e-mail ou nom). */
   userLabel: string;
-  /** Nom de l'organisation active (= banque), vide sinon. */
+  /** Nom de l'organisation active (= institution), vide sinon. */
   orgName: string;
 }
 
