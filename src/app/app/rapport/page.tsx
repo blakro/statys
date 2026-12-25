@@ -26,7 +26,7 @@ export default function RapportPage() {
       <div>
         <h1 className="text-xl font-semibold tracking-tight text-navy-950">Rapport PDF</h1>
         <p className="mt-1 text-sm text-slate-500">
-          Chaque analyse effectuée dans les onglets 2 et 3 devient une section. Choisissez celles à
+          Chaque analyse effectuée dans les onglets 2 à 4 devient une section. Choisissez celles à
           garder et leur ordre, personnalisez la page de garde, puis générez un PDF prêt à diffuser.
         </p>
       </div>

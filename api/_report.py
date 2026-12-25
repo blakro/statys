@@ -6,7 +6,7 @@ arrivent du navigateur en PNG (data URI) : ils sont capturés côté client par
 Plotly, ce qui garantit des figures identiques à l'écran sans embarquer de
 moteur de rendu graphique dans la fonction serverless.
 
-Structure du document : page de garde (branding banque), sommaire, résumé
+Structure du document : page de garde (identité de l'institution), sommaire, résumé
 exécutif, une section par analyse (graphique + tableau + interprétation),
 méthodologie (tests utilisés et pourquoi), annexes.
 
@@ -80,6 +80,20 @@ def format_currency(value: float | int, code: str = "XOF") -> str:
 
 #: Blocs de méthodologie, inclus selon les types d'analyses présents.
 METHODOLOGY: dict[str, dict[str, str]] = {
+    "portfolio": {
+        "title": "Portefeuille à risque (PAR)",
+        "body": (
+            "Le PAR est l'encours des prêts dont au moins une échéance est impayée depuis 30 jours ou "
+            "plus, 90 jours ou plus, ou plus de 180 jours, rapporté à l'encours brut de tous les prêts "
+            "actifs. Il compte tout le capital restant dû de ces prêts, pas seulement leurs échéances "
+            "impayées. Un prêt soldé est ignoré ; un prêt dont le retard n'est pas renseigné compte dans "
+            "l'encours, mais pas dans le PAR. Les normes (moins de 5 %, 3 % et 2 %) sont celles de "
+            "l'instruction de la BCEAO n° 020-12-2010. Elles visent l'institution entière : pour une "
+            "agence, un agent ou un produit, elles ne sont qu'un repère. Les prêts passés en perte ne "
+            "figurent plus dans l'encours : un PAR en baisse peut donc venir de radiations plutôt que "
+            "de remboursements."
+        ),
+    },
     "univariate-numeric": {
         "title": "Analyse univariée d'une variable quantitative",
         "body": (
@@ -167,6 +181,9 @@ METHODOLOGY: dict[str, dict[str, str]] = {
     },
 }
 
+#: Analyses purement descriptives : un rapport qui n'en contient pas d'autres ne parle pas de tests.
+KINDS_WITHOUT_TEST = {"portfolio", "univariate-categorical"}
+
 TEMPLATE = """<!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -253,7 +270,7 @@ TEMPLATE = """<!DOCTYPE html>
     <div>{% if context.location %}{{ context.location }}, le {% endif %}{{ generated_date }}</div>
     <div>Source : {{ context.file_name }} — {{ context.row_count|plural("ligne") }}, {{ context.column_count|plural("colonne") }}</div>
     {% if currency %}<div>Devise : {{ currency.label }} — {{ currency.name }}</div>{% endif %}
-    <div class="confidential">Document confidentiel — secret bancaire (UEMOA / BCEAO)</div>
+    <div class="confidential">Document confidentiel — secret professionnel</div>
   </div>
 </div>
 
@@ -274,9 +291,9 @@ TEMPLATE = """<!DOCTYPE html>
   {% if context.exec_note %}<p>{{ context.exec_note }}</p>{% endif %}
   <p>Ce rapport présente {{ sections|length }} analyse{{ "s" if sections|length > 1 else "" }}
   réalisée{{ "s" if sections|length > 1 else "" }} sur le jeu de données
-  {{ "« " ~ context.file_name ~ " »" }} ({{ context.row_count|plural("ligne") }}). Les tests statistiques ont été
+  {{ "« " ~ context.file_name ~ " »" }} ({{ context.row_count|plural("ligne") }}).{% if has_tests %} Les tests statistiques ont été
   sélectionnés automatiquement selon les conditions vérifiées sur les données (normalité,
-  homogénéité des variances, effectifs attendus) — le détail figure en méthodologie.</p>
+  homogénéité des variances, effectifs attendus) — le détail figure en méthodologie.{% endif %}</p>
   <ul>
     {% for s in sections %}
     <li><strong>{{ s.title }}</strong>{% if s.interpretation %} — {{ s.interpretation }}{% endif %}</li>
@@ -328,9 +345,11 @@ TEMPLATE = """<!DOCTYPE html>
   <h3>{{ m.title }}</h3>
   <p>{{ m.body }}</p>
   {% endfor %}
+  {% if has_tests %}
   <h3>Seuil de signification</h3>
   <p>Sauf mention contraire, les tests sont interprétés au seuil α = 5 %. Les intervalles de
   confiance sont donnés au niveau de 95 %.</p>
+  {% endif %}
 </div>
 
 <div class="annexes" id="annexes">
@@ -352,8 +371,8 @@ TEMPLATE = """<!DOCTYPE html>
   <p class="muted">Reproductibilité : les résultats dépendent uniquement du fichier source et des
   options d'import listées ci-dessus. Aucune donnée individuelle n'est conservée avec ce rapport.</p>
   <p class="muted">Confidentialité : ce document et les analyses qu'il contient sont couverts par le
-  secret bancaire au sens de la réglementation de l'UEMOA (BCEAO). Sa diffusion est limitée aux
-  personnes habilitées de l'établissement.</p>
+  secret professionnel prévu par la réglementation de la microfinance de l'UMOA. Sa diffusion est
+  limitée aux personnes habilitées de l'institution.</p>
 
   <div class="signature">
     <div class="place-date">Fait à {{ context.location or "…………………" }}, le {{ generated_date }}.</div>
@@ -441,6 +460,7 @@ def build_report_html(payload: dict) -> str:
         context=payload.get("context") or {},
         sections=sections,
         methodology=methodology,
+        has_tests=bool(kinds - KINDS_WITHOUT_TEST),
         generated_date=generated_date,
         max_unsplit_rows=MAX_UNSPLIT_ROWS,
         versions={"python": platform.python_version(), "scipy": scipy.__version__},

@@ -16,6 +16,7 @@ import {
 } from "./dataset";
 import { parseFile, ParseError } from "./parse";
 import { ApiError, clearApiCache } from "./api";
+import type { PortfolioColumns } from "./portfolio";
 import { ReportEntry, ReportSection } from "./report";
 import {
   buildReport,
@@ -34,6 +35,11 @@ interface SessionState {
   importError: string | null;
   isParsing: boolean;
 
+  /** Colonnes désignées à la main pour le suivi du portefeuille ; les autres se déduisent de leur nom. */
+  portfolioColumns: Partial<PortfolioColumns>;
+  /** Répartition choisie pour le portefeuille (agence, produit…). */
+  portfolioDimension: string | null;
+
   /** Journal des analyses de la session (sections candidates du rapport PDF). */
   reportEntries: ReportEntry[];
   /** Sections retirées parce que la lecture des données a changé depuis leur calcul. */
@@ -47,6 +53,8 @@ interface SessionState {
   setColumnType: (columnIndex: number, type: ColumnType) => void;
   /** Tranche la lecture des nombres ambigus d'une colonne (« 950.000 »). */
   setColumnDecimal: (columnIndex: number, decimal: "," | ".") => void;
+  setPortfolioColumns: (changes: Partial<PortfolioColumns>) => void;
+  setPortfolioDimension: (name: string) => void;
   addReportEntry: (section: ReportSection) => void;
   removeReportEntry: (id: string) => void;
   /** Coche ou décoche une section, ou toutes si `id` est omis. */
@@ -62,6 +70,9 @@ interface SessionState {
 function releaseReport({ reportPhase }: Pick<SessionState, "reportPhase">) {
   if (reportPhase.step === "done") URL.revokeObjectURL(reportPhase.url);
 }
+
+/** Le portefeuille d'un nouveau fichier se lit d'après ses propres colonnes. */
+const FRESH_PORTFOLIO = { portfolioColumns: {}, portfolioDimension: null };
 
 /**
  * Rapport d'un nouveau fichier : l'identité de l'établissement reste valable, pas
@@ -103,6 +114,7 @@ export const useSession = create<SessionState>((set, get) => ({
   importOptions: DEFAULT_IMPORT_OPTIONS,
   importError: null,
   isParsing: false,
+  ...FRESH_PORTFOLIO,
   reportEntries: [],
   staleEntries: [],
   reportForm: DEFAULT_REPORT_FORM,
@@ -120,6 +132,7 @@ export const useSession = create<SessionState>((set, get) => ({
         fileBuffer: buffer,
         importOptions: options,
         isParsing: false,
+        ...FRESH_PORTFOLIO,
         ...freshReport(get()),
       });
     } catch (e) {
@@ -183,6 +196,15 @@ export const useSession = create<SessionState>((set, get) => ({
     });
   },
 
+  setPortfolioColumns: (changes: Partial<PortfolioColumns>) =>
+    set({
+      portfolioColumns: { ...get().portfolioColumns, ...changes },
+      // Toutes les sections du portefeuille reposent sur ces colonnes, même celles d'une autre répartition.
+      ...dropEntries(get(), (e) => e.kind === "portfolio"),
+    }),
+
+  setPortfolioDimension: (portfolioDimension: string) => set({ portfolioDimension }),
+
   addReportEntry: (section: ReportSection) => {
     const { reportEntries, staleEntries } = get();
     const index = reportEntries.findIndex((e) => e.id === section.id);
@@ -245,6 +267,7 @@ export const useSession = create<SessionState>((set, get) => ({
       importOptions: DEFAULT_IMPORT_OPTIONS,
       importError: null,
       isParsing: false,
+      ...FRESH_PORTFOLIO,
       ...freshReport(get()),
     });
   },

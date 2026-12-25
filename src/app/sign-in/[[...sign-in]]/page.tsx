@@ -14,7 +14,7 @@ export default function SignInPage() {
           </div>
           <h1 className="text-2xl font-semibold tracking-tight text-white">Statys</h1>
           <p className="mt-1 text-sm text-navy-300">
-            Analyse statistique pour établissements bancaires
+            Analyse pour les institutions de microfinance
           </p>
         </div>
         <SignIn />

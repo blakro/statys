@@ -6,7 +6,7 @@ import { canExportPdf, mapClerkRole, StatysRole } from "@/lib/roles";
 
 /**
  * Deux modes d'authentification :
- *  - Clerk (Phase 5) si les clés sont configurées : organisations = banques,
+ *  - Clerk (Phase 5) si les clés sont configurées : organisations = institutions,
  *    rôles, invitations — gérés par Clerk, aucune base à administrer ;
  *  - repli « démo » (Phase 1) sinon : cookie signé HMAC, compte unique.
  *

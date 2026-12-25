@@ -13,6 +13,7 @@ import { formatCount } from "./format";
 import type { Figure } from "./plotly";
 
 export type ReportKind =
+  | "portfolio"
   | "univariate-numeric"
   | "univariate-categorical"
   | "time-series"
@@ -22,6 +23,7 @@ export type ReportKind =
   | "correlation-matrix";
 
 export const REPORT_KIND_LABELS: Record<ReportKind, string> = {
+  portfolio: "Portefeuille de prêts",
   "univariate-numeric": "Univariée — quantitative",
   "univariate-categorical": "Univariée — qualitative",
   "time-series": "Évolution dans le temps",

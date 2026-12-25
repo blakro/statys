@@ -48,14 +48,18 @@ export function ReportSections({ dataset }: { dataset: Dataset }) {
       {reportEntries.length === 0 ? (
         <div className="px-6 py-12 text-center text-sm text-slate-500">
           Aucune analyse effectuée pour l&apos;instant.{" "}
+          <Link href="/app/portefeuille" className="font-medium text-navy-700 underline">
+            Ouvrez le portefeuille
+          </Link>
+          , ou lancez une analyse{" "}
           <Link href="/app/univariee" className="font-medium text-navy-700 underline">
-            Lancez une analyse univariée
+            univariée
           </Link>{" "}
           ou{" "}
           <Link href="/app/bivariee" className="font-medium text-navy-700 underline">
             bivariée
           </Link>
-          , elle apparaîtra ici automatiquement.
+          : elle apparaîtra ici automatiquement.
         </div>
       ) : (
         <ul className="divide-y divide-slate-100">

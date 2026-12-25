@@ -11,7 +11,7 @@ const config: Config = {
       colors: {
         background: "var(--background)",
         foreground: "var(--foreground)",
-        // Palette « banking-grade » : bleu nuit institutionnel.
+        // Palette de la marque : bleu nuit institutionnel.
         navy: {
           50: "#f0f4fa",
           100: "#dce5f3",

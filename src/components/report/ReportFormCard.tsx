@@ -60,8 +60,8 @@ export function ReportFormCard({ orgName }: { orgName: string }) {
   return (
     <div className="card space-y-4 p-5">
       <h2 className="text-sm font-semibold text-navy-950">Personnalisation</h2>
-      <Field label="Établissement (page de garde)">
-        {text("bankName", orgName || "Banque de Démonstration")}
+      <Field label="Institution (page de garde)">
+        {text("bankName", orgName || "IMF de Démonstration")}
       </Field>
       <div>
         <span className="mb-1 block text-sm font-medium text-slate-700">
@@ -92,7 +92,7 @@ export function ReportFormCard({ orgName }: { orgName: string }) {
               e.target.value = "";
             }}
             className="block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border file:border-slate-300 file:bg-white file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-slate-700 hover:file:bg-slate-50"
-            aria-label="Logo de l'établissement (PNG ou JPEG, 500 Ko max)"
+            aria-label="Logo de l'institution (PNG ou JPEG, 500 Ko max)"
           />
         )}
         {logoError && (
@@ -102,10 +102,10 @@ export function ReportFormCard({ orgName }: { orgName: string }) {
         )}
       </div>
       <Field label="Titre du rapport">
-        {text("reportTitle", "Analyse du portefeuille crédit — T3 2026")}
+        {text("reportTitle", "Suivi du portefeuille de prêts — novembre 2026")}
       </Field>
       <div className="grid grid-cols-[1fr_auto] gap-4">
-        <Field label="Auteur">{text("author", "Direction des risques")}</Field>
+        <Field label="Auteur">{text("author", "Direction du crédit")}</Field>
         <Field label="Couleur">
           <input
             type="color"

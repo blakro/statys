@@ -4,7 +4,7 @@ import { Dataset, isMissing } from "./dataset";
 import { categoricalLabel } from "./detect";
 import type { Share } from "./figures";
 
-const MISSING_LABEL = "(manquant)";
+export const MISSING_LABEL = "(manquant)";
 /** Au-delà, le graphique s'en tient aux modalités les plus fréquentes, et le dit. */
 export const MAX_BARS = 30;
 

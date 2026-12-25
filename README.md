@@ -1,13 +1,15 @@
-# Statys — Plateforme SaaS d'analyse statistique pour banques
+# Statys — Analyse de portefeuille pour institutions de microfinance
 
-Plateforme multi-tenant permettant à un analyste d'importer un jeu de données
-(CSV, Excel), d'explorer chaque variable (analyses univariées et bivariées avec
-sélection automatique des tests statistiques) et d'exporter un rapport PDF.
+Plateforme multi-tenant pour les institutions de microfinance (IMF) de la zone
+UEMOA. Un analyste importe la liste de ses prêts (CSV, Excel), suit le
+portefeuille à risque (PAR 30, 90 et 180) par agence, agent de crédit ou produit,
+explore chaque variable (analyses univariées et bivariées avec sélection
+automatique des tests statistiques) et exporte un rapport PDF.
 
 📄 **[Rapport pédagogique d'exemple](docs/rapport-pedagogique-statys.pdf)** —
-généré par la plateforme sur le jeu de démonstration (portefeuille crédit
-fictif en FCFA) : chaque analyse y est accompagnée d'un lexique qui explique
-chaque indicateur statistique en langage courant, pour un lecteur non
+généré par la plateforme sur le jeu de démonstration (portefeuille de
+microcrédits fictif en FCFA) : chaque analyse y est accompagnée d'un lexique qui
+explique chaque indicateur en langage courant, pour un lecteur non
 statisticien. C'est à la fois une vitrine du rendu et un guide de lecture des
 rapports Statys.
 
@@ -30,7 +32,7 @@ Un seul projet Vercel, un seul repo :
 
 ## Multi-tenant (Clerk)
 
-Une **organisation Clerk = une banque**. La plateforme fonctionne dans deux
+Une **organisation Clerk = une institution**. La plateforme fonctionne dans deux
 modes, détectés automatiquement :
 
 - **Clerk configuré** (`NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` +
@@ -50,7 +52,7 @@ Correspondance des rôles :
 
 | Rôle Clerk    | Rôle Statys          | Capacités |
 |---------------|----------------------|-----------|
-| `org:admin`   | Administrateur banque | tout + gestion des membres/invitations (via le sélecteur d'organisation) |
+| `org:admin`   | Administrateur       | tout + gestion des membres/invitations (via le sélecteur d'organisation) |
 | `org:member`  | Analyste             | import, analyses, export PDF |
 | `org:lecteur` | Lecteur seul         | import et analyses, **pas d'export PDF** |
 
@@ -177,10 +179,33 @@ Vercel limite chaque requête à 4,5 Mo. En conséquence :
 - un rapport trop lourd est allégé, sinon refusé avec la marche à suivre ;
   40 sections au plus.
 
-## Rapport adapté au contexte bancaire ouest-africain (UEMOA)
+## Portefeuille à risque
+
+L'onglet Portefeuille demande deux colonnes, l'encours et les jours de retard, et
+une troisième facultative, le montant accordé. Leur nom suffit souvent à les
+reconnaître. Le calcul se fait dans le navigateur (`src/lib/portfolio.ts`) :
+
+- **PAR** : encours des prêts en retard ÷ encours brut. Tout le capital restant dû
+  du prêt compte, pas seulement ses échéances impayées.
+- **Normes** : moins de 5 % à 30 jours ou plus, de 3 % à 90 jours ou plus, de 2 %
+  au-delà de 180 jours — annexe de
+  l'[instruction de la BCEAO n° 020-12-2010](https://www.bceao.int/sites/default/files/2017-11/-recueil-des-textes-legaux-et-reglementaires-regissant-les-sfd-de-lumoa.pdf),
+  p. 161 du recueil. Elles visent l'institution entière : pour une agence ou un
+  agent, elles servent de repère. Si elles changent, une seule constante est à
+  modifier : `PAR_LEVELS`.
+- **Lignes particulières** : un prêt soldé est ignoré ; un prêt au retard inconnu
+  compte dans l'encours mais pas dans le PAR ; une ligne de total est écartée ;
+  l'écran signale les encours négatifs et les retards de plus de dix ans.
+- **Petits groupes** : sous 30 prêts actifs, un groupe reste affiché mais n'entre
+  pas dans l'interprétation.
+
+Le PAR décrit le jour de l'extraction. Le suivre de mois en mois demande une
+extraction par mois.
+
+## Rapport adapté à la microfinance ouest-africaine (UEMOA)
 
 Le formulaire d'export (onglet Rapport) propose des options adaptées aux
-établissements de la zone UEMOA (Niger, Sénégal, Côte d'Ivoire…) :
+institutions de la zone UEMOA (Niger, Sénégal, Côte d'Ivoire…) :
 
 - **Devise** : FCFA (franc CFA — XOF) par défaut, avec euro, dollar US ou
   « Aucune » ; la devise figure sur la page de garde et dans l'annexe. Le
@@ -189,16 +214,16 @@ Le formulaire d'export (onglet Rapport) propose des options adaptées aux
   `format_currency()` dans `api/_report.py`.
 - **Lieu** : réutilisé dans le bloc de signature « Fait à …, le … » et sur la
   page de garde.
-- **Logo de l'établissement** : PNG/JPEG (500 Ko max), affiché en page de
+- **Logo de l'institution** : PNG/JPEG (500 Ko max), affiché en page de
   garde dans une pastille blanche (lisible quel que soit le logo) ; transmis
   en data URI et validé côté serveur comme les images de graphiques.
-- **Confidentialité** : mention du secret bancaire UEMOA/BCEAO, en plus de la
-  mention « usage interne », et bloc de signature/visa en fin de rapport.
+- **Confidentialité** : mention du secret professionnel prévu par la
+  réglementation de la microfinance, et bloc de signature/visa en fin de rapport.
 - **Jeu de démonstration** : l'onglet Données propose « Essayer avec le jeu
-  d'exemple » — portefeuille crédit fictif d'une banque nigérienne
-  (`public/demo/portefeuille-credit-demo.csv`, 320 dossiers générés,
-  montants en FCFA, agences, secteurs, statuts et impayés corrélés de façon
-  réaliste). Il passe par le pipeline d'import standard, comme un vrai fichier.
+  d'exemple » — portefeuille fictif d'une institution nigérienne au
+  30 novembre 2026 (`public/demo/portefeuille-microcredit-demo.csv`, 640 prêts
+  générés, individuels ou en groupe solidaire : agences, agents de crédit,
+  produits, cycles, encours en FCFA et jours de retard). Il passe par le pipeline d'import standard, comme un vrai fichier.
 
 ## Plan de construction
 
@@ -224,17 +249,17 @@ Le formulaire d'export (onglet Rapport) propose des options adaptées aux
    attendu est inférieur à 5, Fisher exact (2×2) ou p-value simulée sur
    9 999 tableaux (au-delà).
 4. ✅ **Phase 4** — Rapport PDF premium (WeasyPrint, rendu HTML/CSS → PDF) :
-   page de garde brandée (établissement, titre, auteur, couleur d'accent),
+   page de garde brandée (institution, titre, auteur, couleur d'accent),
    sommaire avec numéros de page, résumé exécutif, une section par analyse
    effectuée (graphiques identiques à l'écran — capturés en PNG par Plotly
    côté navigateur, donc aucun moteur de rendu graphique dans la fonction
    serverless —, tableaux, interprétation automatique), méthodologie adaptée
    aux tests réellement utilisés, annexes de reproductibilité. Génération
    asynchrone avec progression, qui continue quand on change d'onglet ; les
-   analyses des onglets 2 et 3 sont journalisées automatiquement, puis se
-   choisissent et s'ordonnent dans l'onglet 4.
+   analyses sont journalisées automatiquement, puis se choisissent et
+   s'ordonnent dans l'onglet Rapport.
 5. ✅ **Phase 5** — Couche SaaS multi-tenant via Clerk : organisations =
-   banques, rôles admin/analyste/lecteur, invitations via le sélecteur
+   institutions, rôles admin/analyste/lecteur, invitations via le sélecteur
    d'organisation, localisation française, thème aligné ; repli « mode
    démo » automatique sans clés ; le middleware protège aussi l'API
    statistique (/api/py → 401 sans session) ; audit des exports enrichi
@@ -250,3 +275,7 @@ Le formulaire d'export (onglet Rapport) propose des options adaptées aux
    jour, semaine, mois, trimestre ou année, avec recherche d'une tendance
    (Mann-Kendall, pente de Sen) ; répartition d'une variable qualitative par
    période ; délai en jours entre deux dates.
+8. ✅ **Phase 8** — Microfinance : onglet Portefeuille (PAR 30, 90 et 180
+   comparés aux normes de la BCEAO, encours par ancienneté du retard, prêt moyen,
+   répartition par agence, agent de crédit, produit, sexe ou cycle), textes et
+   jeu de démonstration adaptés aux IMF.

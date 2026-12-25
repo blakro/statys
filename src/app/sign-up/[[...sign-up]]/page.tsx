@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { SignUp } from "@clerk/nextjs";
 import { clerkEnabled } from "@/lib/roles";
 
-/** Création de compte Clerk (sur invitation d'une banque, en général). */
+/** Création de compte Clerk (sur invitation d'une institution, en général). */
 export default function SignUpPage() {
   if (!clerkEnabled) redirect("/login");
   return (

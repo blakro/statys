@@ -1,0 +1,641 @@
+id_pret;agence;agent_credit;produit;type_pret;sexe;secteur;cycle;montant_octroye_fcfa;encours_fcfa;jours_retard;impaye_fcfa;taux_annuel_pct;duree_mois;date_octroi;garantie
+MC-2025-0001;Maradi;AC-07;Campagne agricole;Individuel;M;Agriculture;5;350000;350000;52;350000;18,5;8;20/05/2025;Gage de matériel
+MC-2025-0002;Niamey;AC-03;Campagne agricole;Individuel;M;Agriculture;1;280000;0;0;0;18,0;6;23/05/2025;Aucune
+MC-2025-0003;Niamey;AC-04;Artisanat;Individuel;F;Artisanat;6;720000;0;0;0;20,5;10;23/05/2025;Gage de matériel
+MC-2025-0004;Tahoua;AC-13;Artisanat;Groupe solidaire;F;Artisanat;1;120000;12000;18;12000;20,0;10;26/05/2025;Caution solidaire
+MC-2025-0005;Niamey;AC-03;Campagne agricole;Individuel;M;Agriculture;1;460000;460000;115;460000;18,0;8;26/05/2025;Gage de matériel
+MC-2025-0006;Niamey;AC-01;Commerce;Groupe solidaire;F;Commerce;1;85000;0;0;0;20,5;10;28/05/2025;Caution solidaire
+MC-2025-0007;Dosso;AC-14;Campagne agricole;Groupe solidaire;F;Agriculture;6;410000;410000;42;410000;18,5;6;30/05/2025;Caution solidaire
+MC-2025-0008;Maradi;AC-07;Embouche;Groupe solidaire;F;Élevage;6;385000;0;0;0;19,5;9;31/05/2025;Caution solidaire
+MC-2025-0009;Maradi;AC-06;Commerce;Groupe solidaire;F;Commerce;6;295000;0;0;0;21,5;6;31/05/2025;Épargne nantie
+MC-2025-0010;Maradi;AC-07;Artisanat;Groupe solidaire;F;Artisanat;1;130000;7000;0;0;20,5;18;31/05/2025;Caution solidaire
+MC-2025-0011;Tahoua;AC-12;Artisanat;Individuel;M;Artisanat;5;785000;0;0;0;21,0;12;01/06/2025;Gage de matériel
+MC-2025-0012;Zinder;AC-10;Équipement;Individuel;M;Transport;2;2265000;126000;0;0;19,0;18;01/06/2025;Gage de matériel
+MC-2025-0013;Niamey;AC-02;Équipement;Individuel;F;Transport;1;610000;68000;5;34000;20,0;18;02/06/2025;Aucune
+MC-2025-0014;Tahoua;AC-13;Équipement;Individuel;F;Artisanat;1;1290000;376000;0;0;18,5;24;04/06/2025;Gage de matériel
+MC-2025-0015;Tahoua;AC-12;Équipement;Individuel;M;Artisanat;1;1010000;294500;0;0;19,5;24;06/06/2025;Épargne nantie
+MC-2025-0016;Zinder;AC-09;Campagne agricole;Individuel;M;Agriculture;1;555000;555000;12;555000;17,5;8;07/06/2025;Épargne nantie
+MC-2025-0017;Maradi;AC-05;Campagne agricole;Groupe solidaire;F;Agriculture;2;195000;0;0;0;18,0;8;08/06/2025;Épargne nantie
+MC-2025-0018;Niamey;AC-01;Commerce;Groupe solidaire;M;Commerce;1;145000;0;0;0;20,5;6;10/06/2025;Caution solidaire
+MC-2025-0019;Niamey;AC-04;Commerce;Individuel;F;Commerce;2;700000;0;0;0;21,0;6;10/06/2025;Gage de matériel
+MC-2025-0020;Zinder;AC-08;Artisanat;Individuel;M;Artisanat;4;645000;36000;0;0;20,0;18;11/06/2025;Épargne nantie
+MC-2025-0021;Dosso;AC-14;Équipement;Individuel;F;Commerce;3;2010000;111500;0;0;19,0;18;11/06/2025;Gage de matériel
+MC-2025-0022;Niamey;AC-04;Commerce;Individuel;F;Commerce;3;965000;96500;10;96500;22,0;10;12/06/2025;Épargne nantie
+MC-2025-0023;Dosso;AC-15;Équipement;Individuel;M;Élevage;2;1725000;96000;0;0;19,0;18;16/06/2025;Gage de matériel
+MC-2025-0024;Niamey;AC-01;Équipement;Individuel;M;Élevage;1;1345000;392500;0;0;19,0;24;17/06/2025;Épargne nantie
+MC-2025-0025;Zinder;AC-08;Campagne agricole;Groupe solidaire;F;Agriculture;1;130000;0;0;0;17,0;8;23/06/2025;Aucune
+MC-2025-0026;Tahoua;AC-13;Campagne agricole;Groupe solidaire;M;Agriculture;2;150000;150000;62;150000;18,5;9;25/06/2025;Caution solidaire
+MC-2025-0027;Zinder;AC-08;Campagne agricole;Groupe solidaire;F;Agriculture;4;255000;0;0;0;18,0;6;29/06/2025;Caution solidaire
+MC-2025-0028;Maradi;AC-07;Commerce;Groupe solidaire;F;Commerce;1;145000;12000;11;12000;21,0;12;29/06/2025;Épargne nantie
+MC-2025-0029;Tahoua;AC-11;Équipement;Individuel;F;Transport;1;855000;249500;0;0;20,0;24;30/06/2025;Épargne nantie
+MC-2025-0030;Dosso;AC-15;Commerce;Groupe solidaire;F;Commerce;4;140000;0;0;0;22,0;6;03/07/2025;Caution solidaire
+MC-2025-0031;Maradi;AC-05;Embouche;Individuel;F;Élevage;3;400000;0;0;0;19,5;12;06/07/2025;Aucune
+MC-2025-0032;Niamey;AC-02;Commerce;Groupe solidaire;M;Commerce;3;310000;186000;165;186000;21,0;10;06/07/2025;Caution solidaire
+MC-2025-0033;Niamey;AC-02;Campagne agricole;Individuel;M;Agriculture;1;195000;195000;151;195000;19,0;6;09/07/2025;Gage de matériel
+MC-2025-0034;Maradi;AC-07;Artisanat;Groupe solidaire;F;Artisanat;1;220000;24500;0;0;21,0;18;12/07/2025;Caution solidaire
+MC-2025-0035;Maradi;AC-07;Artisanat;Individuel;F;Artisanat;2;545000;0;0;0;21,0;10;14/07/2025;Épargne nantie
+MC-2025-0036;Niamey;AC-04;Artisanat;Individuel;M;Artisanat;2;385000;0;0;0;22,0;10;15/07/2025;Gage de matériel
+MC-2025-0037;Niamey;AC-01;Artisanat;Groupe solidaire;F;Artisanat;1;135000;15000;0;0;21,5;18;17/07/2025;Caution solidaire
+MC-2025-0038;Niamey;AC-01;Équipement;Individuel;F;Commerce;1;915000;343000;10;38000;20,0;24;21/07/2025;Gage de matériel
+MC-2025-0039;Tahoua;AC-13;Campagne agricole;Individuel;M;Agriculture;2;340000;340000;147;340000;17,0;8;21/07/2025;Caution solidaire
+MC-2025-0040;Tahoua;AC-13;Commerce;Individuel;F;Commerce;2;495000;165000;45;165000;21,5;6;24/07/2025;Épargne nantie
+MC-2025-0041;Zinder;AC-08;Embouche;Individuel;F;Élevage;5;1465000;0;0;0;18,5;9;26/07/2025;Gage de matériel
+MC-2025-0042;Agadez;AC-17;Campagne agricole;Groupe solidaire;F;Agriculture;1;90000;90000;49;90000;18,5;9;27/07/2025;Caution solidaire
+MC-2025-0043;Niamey;AC-02;Commerce;Groupe solidaire;F;Commerce;1;185000;0;0;0;20,5;12;29/07/2025;Épargne nantie
+MC-2025-0044;Zinder;AC-10;Équipement;Individuel;M;Artisanat;4;1265000;140500;0;0;18,0;18;30/07/2025;Épargne nantie
+MC-2025-0045;Zinder;AC-08;Équipement;Individuel;M;Élevage;1;1495000;166000;0;0;20,0;18;30/07/2025;Épargne nantie
+MC-2025-0046;Maradi;AC-06;Artisanat;Individuel;F;Artisanat;1;415000;92000;6;23000;21,0;18;31/07/2025;Épargne nantie
+MC-2025-0047;Dosso;AC-15;Équipement;Individuel;M;Transport;2;1090000;181500;0;0;19,0;18;04/08/2025;Gage de matériel
+MC-2025-0048;Maradi;AC-07;Campagne agricole;Individuel;M;Agriculture;2;335000;335000;31;335000;17,5;9;04/08/2025;Gage de matériel
+MC-2025-0049;Agadez;AC-17;Commerce;Individuel;M;Commerce;1;310000;31000;28;31000;20,0;10;05/08/2025;Gage de matériel
+MC-2025-0050;Niamey;AC-02;Campagne agricole;Individuel;M;Agriculture;1;115000;0;0;0;18,0;8;06/08/2025;Épargne nantie
+MC-2025-0051;Tahoua;AC-11;Équipement;Individuel;M;Commerce;1;985000;369500;0;0;19,5;24;12/08/2025;Gage de matériel
+MC-2025-0052;Maradi;AC-05;Équipement;Individuel;F;Commerce;1;670000;111500;0;0;18,0;18;13/08/2025;Gage de matériel
+MC-2025-0053;Tahoua;AC-12;Équipement;Individuel;F;Commerce;1;880000;146500;0;0;18,5;18;14/08/2025;Épargne nantie
+MC-2025-0054;Niamey;AC-03;Équipement;Individuel;F;Transport;3;2270000;378500;0;0;19,0;18;22/08/2025;Gage de matériel
+MC-2025-0055;Agadez;AC-17;Équipement;Individuel;F;Artisanat;1;660000;247500;0;0;19,0;24;23/08/2025;Aucune
+MC-2025-0056;Agadez;AC-16;Campagne agricole;Groupe solidaire;F;Agriculture;2;120000;120000;71;120000;17,0;9;25/08/2025;Caution solidaire
+MC-2025-0057;Tahoua;AC-12;Équipement;Individuel;F;Transport;1;900000;337500;0;0;19,0;24;26/08/2025;Caution solidaire
+MC-2025-0058;Zinder;AC-08;Équipement;Individuel;F;Artisanat;1;915000;152500;0;0;19,0;18;27/08/2025;Épargne nantie
+MC-2025-0059;Maradi;AC-06;Artisanat;Individuel;M;Artisanat;2;435000;72500;0;0;21,0;18;29/08/2025;Caution solidaire
+MC-2025-0060;Maradi;AC-05;Artisanat;Groupe solidaire;F;Artisanat;1;45000;12500;40;5000;21,0;18;29/08/2025;Caution solidaire
+MC-2025-0061;Maradi;AC-05;Équipement;Individuel;F;Commerce;2;1020000;170000;0;0;19,5;18;30/08/2025;Gage de matériel
+MC-2025-0062;Dosso;AC-14;Équipement;Individuel;M;Élevage;6;3665000;1527000;0;0;18,0;24;31/08/2025;Gage de matériel
+MC-2025-0063;Zinder;AC-09;Équipement;Individuel;F;Transport;2;855000;190000;0;0;18,0;18;03/09/2025;Gage de matériel
+MC-2025-0064;Zinder;AC-09;Équipement;Individuel;F;Commerce;2;1010000;224500;0;0;18,0;18;08/09/2025;Gage de matériel
+MC-2025-0065;Maradi;AC-05;Équipement;Individuel;M;Transport;2;1570000;654000;0;0;20,0;24;08/09/2025;Gage de matériel
+MC-2025-0066;Agadez;AC-16;Équipement;Individuel;F;Artisanat;1;1150000;479000;0;0;20,0;24;10/09/2025;Caution solidaire
+MC-2025-0067;Zinder;AC-08;Équipement;Individuel;F;Artisanat;3;3310000;735500;0;0;19,0;18;10/09/2025;Gage de matériel
+MC-2025-0068;Maradi;AC-06;Équipement;Individuel;F;Artisanat;1;855000;356000;0;0;20,0;24;10/09/2025;Gage de matériel
+MC-2025-0069;Dosso;AC-14;Campagne agricole;Groupe solidaire;M;Agriculture;6;265000;0;0;0;18,0;8;12/09/2025;Caution solidaire
+MC-2025-0070;Niamey;AC-04;Équipement;Individuel;F;Commerce;2;3415000;1565000;17;142500;18,5;24;13/09/2025;Gage de matériel
+MC-2025-0071;Niamey;AC-04;Embouche;Groupe solidaire;F;Élevage;2;220000;220000;172;220000;19,5;6;14/09/2025;Épargne nantie
+MC-2025-0072;Agadez;AC-16;Équipement;Individuel;M;Élevage;4;2180000;999000;3;91000;19,5;24;16/09/2025;Caution solidaire
+MC-2025-0073;Niamey;AC-02;Équipement;Individuel;M;Artisanat;1;700000;155500;0;0;19,0;18;17/09/2025;Gage de matériel
+MC-2025-0074;Niamey;AC-03;Équipement;Individuel;M;Élevage;1;1735000;795000;4;72500;18,0;24;18/09/2025;Épargne nantie
+MC-2025-0075;Maradi;AC-05;Commerce;Individuel;M;Commerce;1;200000;50000;88;50000;21,5;12;18/09/2025;Épargne nantie
+MC-2025-0076;Tahoua;AC-11;Embouche;Individuel;M;Élevage;1;195000;86500;112;86500;20,5;9;18/09/2025;Gage de matériel
+MC-2025-0077;Niamey;AC-04;Équipement;Individuel;M;Commerce;2;2005000;445500;0;0;19,5;18;26/09/2025;Épargne nantie
+MC-2025-0078;Agadez;AC-16;Équipement;Individuel;F;Commerce;2;865000;192000;0;0;19,5;18;27/09/2025;Épargne nantie
+MC-2025-0079;Niamey;AC-03;Équipement;Individuel;F;Artisanat;5;3860000;1608500;0;0;18,0;24;29/09/2025;Gage de matériel
+MC-2025-0080;Dosso;AC-15;Équipement;Individuel;F;Commerce;2;970000;269500;0;0;18,0;18;05/10/2025;Aucune
+MC-2025-0081;Zinder;AC-08;Équipement;Individuel;F;Artisanat;1;1120000;311000;0;0;18,5;18;08/10/2025;Épargne nantie
+MC-2025-0082;Niamey;AC-04;Artisanat;Individuel;M;Artisanat;3;505000;0;0;0;22,0;12;09/10/2025;Gage de matériel
+MC-2025-0083;Zinder;AC-10;Campagne agricole;Groupe solidaire;F;Agriculture;5;275000;0;0;0;19,0;6;10/10/2025;Caution solidaire
+MC-2025-0084;Agadez;AC-16;Artisanat;Individuel;F;Artisanat;4;1180000;328000;0;0;21,0;18;11/10/2025;Épargne nantie
+MC-2025-0085;Agadez;AC-17;Artisanat;Individuel;M;Artisanat;1;365000;121500;3;20500;22,0;18;19/10/2025;Gage de matériel
+MC-2025-0086;Zinder;AC-08;Campagne agricole;Individuel;F;Agriculture;1;335000;335000;12;335000;17,5;9;02/11/2025;Épargne nantie
+MC-2025-0087;Tahoua;AC-11;Équipement;Individuel;M;Commerce;1;470000;235000;0;0;18,0;24;03/11/2025;Gage de matériel
+MC-2025-0088;Maradi;AC-06;Équipement;Individuel;F;Artisanat;4;530000;265000;0;0;19,0;24;04/11/2025;Caution solidaire
+MC-2025-0089;Agadez;AC-16;Artisanat;Individuel;F;Artisanat;1;210000;70000;0;0;21,0;18;05/11/2025;Épargne nantie
+MC-2025-0090;Zinder;AC-10;Commerce;Individuel;M;Commerce;1;235000;156500;228;156500;21,0;12;07/11/2025;Aucune
+MC-2025-0091;Maradi;AC-07;Artisanat;Individuel;M;Artisanat;4;595000;59500;27;59500;20,0;10;12/11/2025;Caution solidaire
+MC-2025-0092;Agadez;AC-17;Artisanat;Groupe solidaire;M;Artisanat;2;235000;39000;34;39000;22,0;12;16/11/2025;Épargne nantie
+MC-2025-0093;Maradi;AC-06;Commerce;Individuel;M;Commerce;1;325000;325000;347;325000;22,0;12;18/11/2025;Épargne nantie
+MC-2025-0094;Zinder;AC-10;Commerce;Groupe solidaire;F;Commerce;2;155000;51500;110;51500;20,0;12;22/11/2025;Épargne nantie
+MC-2025-0095;Zinder;AC-10;Équipement;Individuel;F;Commerce;1;1060000;353500;0;0;19,0;18;23/11/2025;Épargne nantie
+MC-2025-0096;Niamey;AC-04;Commerce;Individuel;F;Commerce;2;270000;0;0;0;20,5;6;24/11/2025;Aucune
+MC-2025-0097;Niamey;AC-01;Équipement;Individuel;F;Artisanat;3;1440000;480000;0;0;19,0;18;24/11/2025;Épargne nantie
+MC-2025-0098;Niamey;AC-04;Équipement;Individuel;F;Commerce;2;1270000;423500;0;0;18,0;18;25/11/2025;Gage de matériel
+MC-2025-0099;Niamey;AC-03;Équipement;Individuel;F;Transport;1;460000;153500;0;0;19,5;18;27/11/2025;Aucune
+MC-2025-0100;Niamey;AC-03;Artisanat;Individuel;M;Artisanat;2;910000;303500;0;0;21,0;18;27/11/2025;Gage de matériel
+MC-2025-0101;Zinder;AC-08;Équipement;Individuel;M;Commerce;1;1965000;655000;0;0;18,0;18;27/11/2025;Caution solidaire
+MC-2025-0102;Zinder;AC-10;Commerce;Groupe solidaire;M;Commerce;3;155000;46500;83;46500;21,0;10;28/11/2025;Caution solidaire
+MC-2025-0103;Dosso;AC-14;Commerce;Individuel;M;Commerce;1;295000;24500;0;0;20,5;12;01/12/2025;Épargne nantie
+MC-2025-0104;Niamey;AC-04;Équipement;Individuel;F;Élevage;4;2300000;894500;0;0;18,5;18;03/12/2025;Épargne nantie
+MC-2025-0105;Zinder;AC-08;Commerce;Individuel;M;Commerce;1;420000;140000;87;105000;20,5;12;04/12/2025;Gage de matériel
+MC-2025-0106;Niamey;AC-04;Équipement;Individuel;M;Artisanat;1;1355000;734000;0;0;20,0;24;04/12/2025;Épargne nantie
+MC-2025-0107;Niamey;AC-02;Artisanat;Individuel;F;Artisanat;2;685000;266500;0;0;20,5;18;04/12/2025;Aucune
+MC-2025-0108;Maradi;AC-05;Artisanat;Groupe solidaire;F;Artisanat;3;225000;19000;0;0;22,0;12;04/12/2025;Caution solidaire
+MC-2025-0109;Niamey;AC-03;Embouche;Individuel;F;Élevage;3;660000;55000;0;0;20,5;12;05/12/2025;Gage de matériel
+MC-2025-0110;Agadez;AC-17;Campagne agricole;Individuel;M;Agriculture;6;585000;585000;37;585000;19,0;9;07/12/2025;Épargne nantie
+MC-2025-0111;Tahoua;AC-13;Embouche;Groupe solidaire;F;Élevage;1;280000;23500;0;0;19,5;12;07/12/2025;Aucune
+MC-2025-0112;Dosso;AC-14;Artisanat;Individuel;F;Artisanat;3;540000;210000;0;0;20,5;18;09/12/2025;Épargne nantie
+MC-2025-0113;Niamey;AC-02;Commerce;Individuel;M;Commerce;1;390000;32500;0;0;21,5;12;12/12/2025;Gage de matériel
+MC-2025-0114;Niamey;AC-02;Équipement;Individuel;F;Transport;2;955000;371500;0;0;19,5;18;12/12/2025;Gage de matériel
+MC-2025-0115;Niamey;AC-02;Artisanat;Individuel;F;Artisanat;4;445000;37000;0;0;21,5;12;13/12/2025;Gage de matériel
+MC-2025-0116;Zinder;AC-08;Campagne agricole;Groupe solidaire;F;Agriculture;1;105000;105000;74;105000;17,0;8;15/12/2025;Épargne nantie
+MC-2025-0117;Tahoua;AC-11;Équipement;Individuel;F;Transport;1;1310000;509500;0;0;18,5;18;16/12/2025;Gage de matériel
+MC-2025-0118;Niamey;AC-01;Commerce;Individuel;M;Commerce;3;410000;0;0;0;21,5;10;17/12/2025;Épargne nantie
+MC-2025-0119;Dosso;AC-15;Campagne agricole;Groupe solidaire;F;Agriculture;2;65000;0;0;0;18,0;9;17/12/2025;Caution solidaire
+MC-2025-0120;Tahoua;AC-13;Commerce;Individuel;M;Commerce;2;415000;34500;0;0;22,0;12;17/12/2025;Caution solidaire
+MC-2025-0121;Niamey;AC-01;Embouche;Groupe solidaire;F;Élevage;1;185000;0;0;0;19,5;6;18/12/2025;Caution solidaire
+MC-2025-0122;Tahoua;AC-11;Équipement;Individuel;F;Transport;2;1815000;983000;0;0;19,0;24;18/12/2025;Épargne nantie
+MC-2025-0123;Maradi;AC-07;Équipement;Individuel;F;Artisanat;5;1535000;597000;0;0;19,0;18;19/12/2025;Gage de matériel
+MC-2025-0124;Maradi;AC-06;Campagne agricole;Groupe solidaire;M;Agriculture;3;300000;300000;105;300000;19,0;8;20/12/2025;Aucune
+MC-2025-0125;Zinder;AC-08;Équipement;Individuel;F;Transport;2;2385000;1292000;0;0;19,0;24;21/12/2025;Gage de matériel
+MC-2025-0126;Zinder;AC-08;Équipement;Individuel;M;Transport;1;880000;489000;80;146500;19,0;18;21/12/2025;Gage de matériel
+MC-2025-0127;Zinder;AC-08;Équipement;Individuel;M;Élevage;4;1625000;722000;14;90500;20,0;18;24/12/2025;Épargne nantie
+MC-2025-0128;Niamey;AC-03;Artisanat;Groupe solidaire;F;Artisanat;1;160000;62000;0;0;20,5;18;26/12/2025;Aucune
+MC-2026-0129;Maradi;AC-07;Embouche;Groupe solidaire;M;Élevage;1;65000;16000;7;5500;20,0;12;02/01/2026;Épargne nantie
+MC-2026-0130;Tahoua;AC-12;Artisanat;Groupe solidaire;M;Artisanat;6;560000;186500;34;93500;20,5;12;02/01/2026;Épargne nantie
+MC-2026-0131;Zinder;AC-09;Artisanat;Groupe solidaire;F;Artisanat;6;350000;58500;0;0;21,0;12;02/01/2026;Épargne nantie
+MC-2026-0132;Niamey;AC-03;Artisanat;Groupe solidaire;F;Artisanat;1;250000;111000;0;0;21,5;18;03/01/2026;Caution solidaire
+MC-2026-0133;Zinder;AC-10;Artisanat;Groupe solidaire;F;Artisanat;2;130000;21500;0;0;21,5;12;06/01/2026;Caution solidaire
+MC-2026-0134;Maradi;AC-06;Artisanat;Individuel;M;Artisanat;2;420000;186500;0;0;22,0;18;09/01/2026;Épargne nantie
+MC-2026-0135;Maradi;AC-07;Artisanat;Groupe solidaire;F;Artisanat;2;190000;31500;0;0;22,0;12;12/01/2026;Caution solidaire
+MC-2026-0136;Tahoua;AC-12;Commerce;Individuel;F;Commerce;1;320000;53500;8;53500;22,0;6;12/01/2026;Caution solidaire
+MC-2026-0137;Tahoua;AC-11;Embouche;Individuel;M;Élevage;1;610000;101500;0;0;19,5;12;12/01/2026;Caution solidaire
+MC-2026-0138;Maradi;AC-05;Équipement;Individuel;F;Commerce;1;875000;389000;0;0;18,5;18;13/01/2026;Gage de matériel
+MC-2026-0139;Niamey;AC-01;Artisanat;Individuel;M;Artisanat;1;225000;100000;0;0;22,0;18;13/01/2026;Aucune
+MC-2026-0140;Maradi;AC-05;Artisanat;Groupe solidaire;M;Artisanat;4;295000;131000;0;0;22,0;18;14/01/2026;Aucune
+MC-2026-0141;Maradi;AC-06;Artisanat;Individuel;F;Artisanat;3;210000;35000;0;0;21,0;12;15/01/2026;Gage de matériel
+MC-2026-0142;Maradi;AC-06;Commerce;Individuel;F;Commerce;6;545000;91000;0;0;20,0;12;15/01/2026;Épargne nantie
+MC-2026-0143;Niamey;AC-03;Commerce;Individuel;F;Commerce;1;275000;46000;0;0;21,0;12;16/01/2026;Épargne nantie
+MC-2026-0144;Tahoua;AC-12;Campagne agricole;Individuel;M;Agriculture;3;305000;305000;10;305000;17,0;8;16/01/2026;Épargne nantie
+MC-2026-0145;Niamey;AC-03;Commerce;Individuel;F;Commerce;1;250000;41500;0;0;22,0;12;17/01/2026;Épargne nantie
+MC-2026-0146;Dosso;AC-14;Embouche;Groupe solidaire;F;Élevage;1;105000;70000;156;70000;19,5;9;19/01/2026;Caution solidaire
+MC-2026-0147;Niamey;AC-02;Équipement;Individuel;M;Élevage;6;1255000;732000;0;0;20,0;24;20/01/2026;Gage de matériel
+MC-2026-0148;Zinder;AC-10;Équipement;Individuel;F;Transport;6;2350000;1044500;0;0;20,0;18;21/01/2026;Épargne nantie
+MC-2026-0149;Niamey;AC-04;Artisanat;Individuel;F;Artisanat;1;260000;43500;0;0;21,0;12;21/01/2026;Aucune
+MC-2026-0150;Agadez;AC-17;Campagne agricole;Groupe solidaire;F;Agriculture;1;110000;110000;70;110000;18,5;8;24/01/2026;Caution solidaire
+MC-2026-0151;Agadez;AC-16;Artisanat;Individuel;M;Artisanat;1;545000;227000;66;136000;20,5;12;25/01/2026;Épargne nantie
+MC-2026-0152;Maradi;AC-05;Équipement;Individuel;F;Élevage;6;2005000;891000;0;0;18,0;18;26/01/2026;Gage de matériel
+MC-2026-0153;Niamey;AC-03;Équipement;Individuel;F;Transport;1;715000;417000;0;0;19,0;24;26/01/2026;Caution solidaire
+MC-2026-0154;Zinder;AC-10;Artisanat;Groupe solidaire;F;Artisanat;1;155000;26000;0;0;21,5;12;28/01/2026;Caution solidaire
+MC-2026-0155;Zinder;AC-09;Artisanat;Individuel;F;Artisanat;1;165000;27500;0;0;21,0;12;29/01/2026;Aucune
+MC-2026-0156;Niamey;AC-01;Commerce;Groupe solidaire;F;Commerce;2;120000;24000;16;12000;21,0;10;31/01/2026;Épargne nantie
+MC-2026-0157;Agadez;AC-16;Artisanat;Groupe solidaire;F;Artisanat;1;180000;45000;0;0;21,0;12;01/02/2026;Caution solidaire
+MC-2026-0158;Agadez;AC-17;Commerce;Individuel;F;Commerce;2;250000;62500;0;0;20,5;12;02/02/2026;Épargne nantie
+MC-2026-0159;Niamey;AC-02;Campagne agricole;Groupe solidaire;M;Agriculture;2;185000;185000;12;185000;19,0;9;03/02/2026;Aucune
+MC-2026-0160;Niamey;AC-02;Artisanat;Individuel;F;Artisanat;3;505000;126000;0;0;21,5;12;04/02/2026;Aucune
+MC-2026-0161;Zinder;AC-08;Commerce;Individuel;F;Commerce;1;475000;119000;0;0;21,0;12;05/02/2026;Gage de matériel
+MC-2026-0162;Dosso;AC-15;Commerce;Groupe solidaire;F;Commerce;6;345000;34500;0;0;22,0;10;07/02/2026;Caution solidaire
+MC-2026-0163;Maradi;AC-05;Commerce;Individuel;F;Commerce;3;1090000;109000;0;0;22,0;10;07/02/2026;Épargne nantie
+MC-2026-0164;Agadez;AC-17;Équipement;Individuel;M;Élevage;2;1455000;909500;0;0;19,5;24;07/02/2026;Gage de matériel
+MC-2026-0165;Maradi;AC-07;Équipement;Individuel;M;Élevage;1;990000;495000;0;0;20,0;18;08/02/2026;Gage de matériel
+MC-2026-0166;Tahoua;AC-11;Équipement;Individuel;F;Commerce;1;1120000;560000;0;0;20,0;18;08/02/2026;Gage de matériel
+MC-2026-0167;Niamey;AC-01;Commerce;Groupe solidaire;F;Commerce;1;120000;30000;0;0;20,0;12;08/02/2026;Caution solidaire
+MC-2026-0168;Maradi;AC-07;Commerce;Groupe solidaire;F;Commerce;1;130000;13000;0;0;21,5;10;09/02/2026;
+MC-2026-0169;Maradi;AC-07;Équipement;Individuel;F;Commerce;1;750000;375000;0;0;18,0;18;09/02/2026;Épargne nantie
+MC-2026-0170;Niamey;AC-04;Équipement;Individuel;F;Artisanat;1;1195000;747000;0;0;20,0;24;09/02/2026;Gage de matériel
+MC-2026-0171;Tahoua;AC-13;Campagne agricole;Groupe solidaire;F;Agriculture;3;120000;0;0;0;18,5;6;11/02/2026;Caution solidaire
+MC-2026-0172;Niamey;AC-03;Commerce;Individuel;F;Commerce;4;910000;91000;0;0;20,0;10;11/02/2026;Gage de matériel
+MC-2026-0173;Maradi;AC-05;Embouche;Individuel;M;Élevage;1;315000;79000;0;0;20,0;12;12/02/2026;Épargne nantie
+MC-2026-0174;Tahoua;AC-11;Embouche;Groupe solidaire;F;Élevage;2;175000;44000;0;0;19,5;12;12/02/2026;Épargne nantie
+MC-2026-0175;Zinder;AC-08;Artisanat;Individuel;M;Artisanat;1;215000;107500;0;0;20,0;18;13/02/2026;
+MC-2026-0176;Maradi;AC-05;Artisanat;Individuel;M;Artisanat;6;1225000;306000;0;0;21,0;12;15/02/2026;Caution solidaire
+MC-2026-0177;Maradi;AC-06;Équipement;Individuel;F;Élevage;2;525000;328000;0;0;20,0;24;18/02/2026;
+MC-2026-0178;Niamey;AC-01;Artisanat;Groupe solidaire;M;Artisanat;1;290000;29000;0;0;20,5;10;18/02/2026;Épargne nantie
+MC-2026-0179;Niamey;AC-02;Artisanat;Individuel;F;Artisanat;3;585000;292500;0;0;22,0;18;22/02/2026;Épargne nantie
+MC-2026-0180;Niamey;AC-04;Commerce;Individuel;M;Commerce;3;750000;187500;0;0;20,5;12;22/02/2026;Épargne nantie
+MC-2026-0181;Maradi;AC-05;Artisanat;Groupe solidaire;F;Artisanat;2;205000;85500;56;34000;21,0;12;23/02/2026;Caution solidaire
+MC-2026-0182;Niamey;AC-01;Commerce;Individuel;F;Commerce;3;725000;181000;0;0;20,0;12;23/02/2026;Gage de matériel
+MC-2026-0183;Maradi;AC-07;Commerce;Individuel;F;Commerce;2;465000;46500;0;0;21,0;10;23/02/2026;Épargne nantie
+MC-2026-0184;Zinder;AC-10;Embouche;Individuel;M;Élevage;1;630000;0;0;0;18,5;9;25/02/2026;Épargne nantie
+MC-2026-0185;Zinder;AC-08;Artisanat;Individuel;M;Artisanat;2;380000;95000;0;0;22,0;12;25/02/2026;Épargne nantie
+MC-2026-0186;Tahoua;AC-13;Commerce;Groupe solidaire;F;Commerce;3;315000;79000;0;0;21,0;12;27/02/2026;Caution solidaire
+MC-2026-0187;Tahoua;AC-13;Équipement;Individuel;M;Artisanat;1;1055000;527500;0;0;20,0;18;27/02/2026;Aucune
+MC-2026-0188;Niamey;AC-03;Commerce;Groupe solidaire;F;Commerce;1;130000;26000;0;0;21,0;10;01/03/2026;Aucune
+MC-2026-0189;Tahoua;AC-11;Embouche;Individuel;F;Élevage;2;390000;43500;0;0;19,5;9;02/03/2026;Gage de matériel
+MC-2026-0190;Zinder;AC-08;Artisanat;Groupe solidaire;M;Artisanat;4;370000;74000;0;0;20,5;10;03/03/2026;Épargne nantie
+MC-2026-0191;Maradi;AC-06;Équipement;Individuel;F;Transport;2;915000;610000;0;0;18,5;24;04/03/2026;Gage de matériel
+MC-2026-0192;Niamey;AC-01;Équipement;Individuel;F;Élevage;2;1925000;1283500;0;0;18,5;24;05/03/2026;Caution solidaire
+MC-2026-0193;Niamey;AC-03;Campagne agricole;Individuel;F;Agriculture;2;450000;450000;0;0;17,0;9;06/03/2026;Épargne nantie
+MC-2026-0194;Tahoua;AC-12;Commerce;Individuel;F;Commerce;2;595000;248000;19;49500;21,0;12;08/03/2026;Caution solidaire
+MC-2026-0195;Maradi;AC-05;Commerce;Groupe solidaire;F;Commerce;1;90000;30000;0;0;20,5;12;08/03/2026;Caution solidaire
+MC-2026-0196;Zinder;AC-10;Embouche;Groupe solidaire;F;Élevage;4;180000;60000;0;0;19,5;12;09/03/2026;Caution solidaire
+MC-2026-0197;Zinder;AC-08;Commerce;Individuel;F;Commerce;1;360000;72000;0;0;21,5;10;09/03/2026;Aucune
+MC-2026-0198;Tahoua;AC-11;Campagne agricole;Groupe solidaire;F;Agriculture;1;155000;155000;0;0;17,0;9;09/03/2026;Épargne nantie
+MC-2026-0199;Niamey;AC-01;Campagne agricole;Individuel;M;Agriculture;5;945000;945000;8;945000;18,0;8;09/03/2026;Aucune
+MC-2026-0200;Niamey;AC-02;Artisanat;Individuel;M;Artisanat;1;375000;208500;0;0;21,0;18;10/03/2026;Épargne nantie
+MC-2026-0201;Dosso;AC-15;Artisanat;Individuel;F;Artisanat;1;390000;78000;0;0;20,5;10;10/03/2026;Épargne nantie
+MC-2026-0202;Zinder;AC-10;Campagne agricole;Groupe solidaire;F;Agriculture;2;75000;75000;0;0;18,0;9;11/03/2026;Épargne nantie
+MC-2026-0203;Niamey;AC-02;Artisanat;Groupe solidaire;F;Artisanat;1;135000;45000;0;0;20,5;12;11/03/2026;Caution solidaire
+MC-2026-0204;Niamey;AC-04;Commerce;Groupe solidaire;F;Commerce;2;170000;0;0;0;22,0;6;12/03/2026;Caution solidaire
+MC-2026-0205;Tahoua;AC-11;Embouche;Individuel;M;Élevage;1;285000;47500;6;47500;19,5;6;12/03/2026;Épargne nantie
+MC-2026-0206;Maradi;AC-07;Embouche;Groupe solidaire;F;Élevage;6;380000;126500;32;126500;18,5;6;13/03/2026;Aucune
+MC-2026-0207;Agadez;AC-16;Campagne agricole;Groupe solidaire;F;Agriculture;1;110000;110000;0;0;17,0;9;14/03/2026;Caution solidaire
+MC-2026-0208;Zinder;AC-09;Campagne agricole;Individuel;M;Agriculture;1;360000;360000;0;0;18,0;9;14/03/2026;Gage de matériel
+MC-2026-0209;Dosso;AC-14;Équipement;Individuel;F;Artisanat;1;945000;630000;0;0;18,5;24;15/03/2026;Épargne nantie
+MC-2026-0210;Dosso;AC-15;Équipement;Individuel;F;Transport;1;1720000;1146500;0;0;19,0;24;15/03/2026;Épargne nantie
+MC-2026-0211;Niamey;AC-01;Commerce;Groupe solidaire;M;Commerce;1;255000;51000;0;0;22,0;10;15/03/2026;Épargne nantie
+MC-2026-0212;Maradi;AC-06;Commerce;Individuel;M;Commerce;1;325000;108500;0;0;21,0;12;17/03/2026;Aucune
+MC-2026-0213;Maradi;AC-05;Artisanat;Individuel;F;Artisanat;4;1000000;200000;0;0;22,0;10;17/03/2026;Gage de matériel
+MC-2026-0214;Niamey;AC-03;Équipement;Individuel;M;Transport;1;940000;626500;0;0;19,5;24;17/03/2026;Caution solidaire
+MC-2026-0215;Maradi;AC-06;Artisanat;Groupe solidaire;M;Artisanat;1;60000;12000;0;0;20,0;10;18/03/2026;Caution solidaire
+MC-2026-0216;Niamey;AC-04;Artisanat;Individuel;M;Artisanat;2;290000;161000;0;0;22,0;18;18/03/2026;Aucune
+MC-2026-0217;Agadez;AC-17;Équipement;Individuel;M;Commerce;1;515000;314500;6;28500;19,5;18;18/03/2026;Aucune
+MC-2026-0218;Dosso;AC-14;Campagne agricole;Groupe solidaire;M;Agriculture;4;130000;0;0;0;18,5;8;19/03/2026;Caution solidaire
+MC-2026-0219;Zinder;AC-09;Commerce;Individuel;M;Commerce;1;205000;143500;126;102500;21,5;10;19/03/2026;
+MC-2026-0220;Niamey;AC-01;Campagne agricole;Groupe solidaire;F;Agriculture;1;120000;120000;0;0;18,5;9;20/03/2026;Caution solidaire
+MC-2026-0221;Maradi;AC-07;Embouche;Individuel;M;Élevage;1;460000;460000;225;306500;19,5;12;20/03/2026;Aucune
+MC-2026-0222;Maradi;AC-07;Commerce;Individuel;M;Commerce;1;400000;133500;0;0;20,0;12;20/03/2026;Gage de matériel
+MC-2026-0223;Maradi;AC-06;Artisanat;Individuel;M;Artisanat;2;690000;383500;0;0;21,5;18;21/03/2026;Épargne nantie
+MC-2026-0224;Maradi;AC-07;Artisanat;Individuel;M;Artisanat;1;200000;60000;8;20000;20,5;10;23/03/2026;Aucune
+MC-2026-0225;Niamey;AC-04;Campagne agricole;Groupe solidaire;F;Agriculture;1;125000;125000;0;0;17,5;9;23/03/2026;Caution solidaire
+MC-2026-0226;Niamey;AC-01;Équipement;Individuel;F;Élevage;1;1040000;578000;0;0;19,0;18;24/03/2026;Épargne nantie
+MC-2026-0227;Maradi;AC-07;Équipement;Individuel;F;Transport;1;780000;433500;0;0;18,0;18;26/03/2026;Épargne nantie
+MC-2026-0228;Tahoua;AC-12;Commerce;Groupe solidaire;F;Commerce;1;115000;0;0;0;22,0;6;27/03/2026;Caution solidaire
+MC-2026-0229;Maradi;AC-05;Campagne agricole;Groupe solidaire;F;Agriculture;1;175000;175000;0;0;17,0;9;27/03/2026;Épargne nantie
+MC-2026-0230;Zinder;AC-10;Embouche;Individuel;F;Élevage;3;535000;178500;0;0;18,5;12;29/03/2026;Gage de matériel
+MC-2026-0231;Niamey;AC-01;Campagne agricole;Individuel;F;Agriculture;1;245000;245000;0;0;17,5;9;29/03/2026;Épargne nantie
+MC-2026-0232;Niamey;AC-01;Campagne agricole;Individuel;M;Agriculture;1;270000;270000;0;0;18,0;8;31/03/2026;Épargne nantie
+MC-2026-0233;Niamey;AC-01;Embouche;Groupe solidaire;M;Élevage;2;190000;42000;0;0;19,5;9;31/03/2026;Aucune
+MC-2026-0234;Zinder;AC-08;Embouche;Individuel;M;Élevage;1;340000;113500;20;38000;19,5;9;02/04/2026;Aucune
+MC-2026-0235;Niamey;AC-01;Commerce;Individuel;F;Commerce;3;1275000;531000;0;0;22,0;12;04/04/2026;Caution solidaire
+MC-2026-0236;Niamey;AC-02;Commerce;Individuel;M;Commerce;1;655000;196500;0;0;21,0;10;04/04/2026;Épargne nantie
+MC-2026-0237;Zinder;AC-08;Commerce;Individuel;M;Commerce;1;810000;472500;52;135000;22,0;12;04/04/2026;Épargne nantie
+MC-2026-0238;Tahoua;AC-12;Artisanat;Individuel;M;Artisanat;1;600000;180000;0;0;22,0;10;06/04/2026;Aucune
+MC-2026-0239;Zinder;AC-10;Campagne agricole;Individuel;F;Agriculture;1;145000;145000;0;0;17,0;8;06/04/2026;Épargne nantie
+MC-2026-0240;Tahoua;AC-13;Commerce;Groupe solidaire;F;Commerce;2;215000;64500;0;0;20,0;10;07/04/2026;Caution solidaire
+MC-2026-0241;Niamey;AC-02;Artisanat;Individuel;M;Artisanat;5;585000;357500;0;0;21,0;18;07/04/2026;Épargne nantie
+MC-2026-0242;Maradi;AC-06;Commerce;Individuel;F;Commerce;2;730000;304000;0;0;20,5;12;07/04/2026;Caution solidaire
+MC-2026-0243;Niamey;AC-04;Campagne agricole;Groupe solidaire;M;Agriculture;1;125000;125000;0;0;18,0;8;07/04/2026;Caution solidaire
+MC-2026-0244;Tahoua;AC-11;Artisanat;Groupe solidaire;M;Artisanat;1;305000;186500;0;0;22,0;18;09/04/2026;Épargne nantie
+MC-2026-0245;Agadez;AC-17;Embouche;Individuel;M;Élevage;3;935000;935000;204;935000;20,0;6;10/04/2026;Gage de matériel
+MC-2026-0246;Tahoua;AC-11;Commerce;Groupe solidaire;F;Commerce;1;90000;37500;0;0;20,5;12;10/04/2026;Caution solidaire
+MC-2026-0247;Zinder;AC-08;Campagne agricole;Groupe solidaire;F;Agriculture;4;130000;130000;54;130000;18,0;6;10/04/2026;Aucune
+MC-2026-0248;Maradi;AC-07;Commerce;Individuel;M;Commerce;3;560000;233500;0;0;21,0;12;11/04/2026;Épargne nantie
+MC-2026-0249;Dosso;AC-15;Artisanat;Groupe solidaire;M;Artisanat;1;275000;168000;0;0;22,0;18;12/04/2026;Caution solidaire
+MC-2026-0250;Niamey;AC-02;Embouche;Individuel;F;Élevage;1;755000;314500;0;0;19,5;12;12/04/2026;Épargne nantie
+MC-2026-0251;Zinder;AC-08;Commerce;Groupe solidaire;M;Commerce;3;210000;87500;0;0;20,0;12;13/04/2026;Caution solidaire
+MC-2026-0252;Tahoua;AC-11;Artisanat;Individuel;F;Artisanat;2;310000;129000;0;0;22,0;12;13/04/2026;Épargne nantie
+MC-2026-0253;Niamey;AC-01;Artisanat;Groupe solidaire;F;Artisanat;5;170000;51000;0;0;20,5;10;14/04/2026;Caution solidaire
+MC-2026-0254;Zinder;AC-08;Commerce;Individuel;F;Commerce;2;330000;137500;0;0;21,5;12;16/04/2026;Gage de matériel
+MC-2026-0255;Dosso;AC-14;Commerce;Individuel;M;Commerce;2;595000;178500;0;0;21,5;10;17/04/2026;Épargne nantie
+MC-2026-0256;Niamey;AC-01;Commerce;Groupe solidaire;F;Commerce;2;205000;61500;0;0;22,0;10;19/04/2026;Épargne nantie
+MC-2026-0257;Dosso;AC-15;Campagne agricole;Groupe solidaire;F;Agriculture;3;180000;180000;0;0;19,0;8;19/04/2026;Épargne nantie
+MC-2026-0258;Tahoua;AC-11;Embouche;Individuel;F;Élevage;6;1080000;450000;0;0;20,0;12;19/04/2026;Aucune
+MC-2026-0259;Agadez;AC-16;Commerce;Individuel;F;Commerce;2;460000;138000;0;0;20,0;10;20/04/2026;Gage de matériel
+MC-2026-0260;Niamey;AC-01;Commerce;Individuel;F;Commerce;4;315000;94500;0;0;21,5;10;20/04/2026;Épargne nantie
+MC-2026-0261;Niamey;AC-01;Embouche;Individuel;F;Élevage;2;285000;63500;0;0;19,5;9;20/04/2026;Gage de matériel
+MC-2026-0262;Maradi;AC-05;Embouche;Groupe solidaire;F;Élevage;3;285000;118500;0;0;19,5;12;21/04/2026;Caution solidaire
+MC-2026-0263;Maradi;AC-06;Commerce;Individuel;M;Commerce;5;390000;162500;0;0;20,5;12;21/04/2026;Caution solidaire
+MC-2026-0264;Niamey;AC-01;Artisanat;Individuel;M;Artisanat;1;335000;100500;0;0;21,0;10;22/04/2026;Gage de matériel
+MC-2026-0265;Maradi;AC-05;Artisanat;Individuel;F;Artisanat;1;900000;270000;0;0;20,0;10;23/04/2026;Caution solidaire
+MC-2026-0266;Agadez;AC-17;Équipement;Individuel;M;Élevage;1;745000;455500;0;0;20,0;18;23/04/2026;Gage de matériel
+MC-2026-0267;Niamey;AC-02;Artisanat;Individuel;M;Artisanat;2;325000;198500;0;0;21,0;18;24/04/2026;Gage de matériel
+MC-2026-0268;Tahoua;AC-13;Artisanat;Groupe solidaire;M;Artisanat;2;270000;112500;0;0;22,0;12;27/04/2026;Épargne nantie
+MC-2026-0269;Niamey;AC-04;Commerce;Groupe solidaire;F;Commerce;1;90000;37500;0;0;22,0;12;27/04/2026;Caution solidaire
+MC-2026-0270;Tahoua;AC-13;Équipement;Individuel;F;Commerce;1;725000;513500;0;0;19,0;24;28/04/2026;Aucune
+MC-2026-0271;Zinder;AC-10;Commerce;Individuel;M;Commerce;1;505000;210500;0;0;22,0;12;28/04/2026;Épargne nantie
+MC-2026-0272;Niamey;AC-01;Commerce;Groupe solidaire;F;Commerce;2;120000;36000;0;0;21,5;10;28/04/2026;Caution solidaire
+MC-2026-0273;Niamey;AC-03;Commerce;Individuel;M;Commerce;1;705000;282000;17;70500;21,0;10;29/04/2026;Caution solidaire
+MC-2026-0274;Zinder;AC-08;Campagne agricole;Individuel;F;Agriculture;1;195000;195000;0;0;18,0;9;29/04/2026;Épargne nantie
+MC-2026-0275;Niamey;AC-04;Embouche;Individuel;F;Élevage;1;540000;120000;0;0;20,5;9;30/04/2026;Gage de matériel
+MC-2026-0276;Maradi;AC-07;Commerce;Individuel;M;Commerce;1;110000;55000;0;0;21,0;12;02/05/2026;Épargne nantie
+MC-2026-0277;Zinder;AC-08;Campagne agricole;Individuel;M;Agriculture;1;300000;300000;0;0;19,0;8;02/05/2026;Gage de matériel
+MC-2026-0278;Maradi;AC-06;Artisanat;Individuel;F;Artisanat;1;410000;164000;0;0;21,5;10;02/05/2026;Gage de matériel
+MC-2026-0279;Niamey;AC-02;Campagne agricole;Individuel;F;Agriculture;4;410000;410000;0;0;17,0;8;03/05/2026;Épargne nantie
+MC-2026-0280;Zinder;AC-09;Commerce;Individuel;M;Commerce;1;595000;297500;21;59500;20,5;10;03/05/2026;Épargne nantie
+MC-2026-0281;Niamey;AC-04;Artisanat;Groupe solidaire;F;Artisanat;1;115000;76500;0;0;20,5;18;04/05/2026;Caution solidaire
+MC-2026-0282;Agadez;AC-16;Campagne agricole;Individuel;F;Agriculture;1;85000;85000;0;0;18,5;8;04/05/2026;Épargne nantie
+MC-2026-0283;Niamey;AC-04;Équipement;Individuel;F;Élevage;1;610000;457500;0;0;19,5;24;05/05/2026;Caution solidaire
+MC-2026-0284;Zinder;AC-10;Commerce;Groupe solidaire;F;Commerce;1;285000;142500;0;0;21,0;12;05/05/2026;Caution solidaire
+MC-2026-0285;Dosso;AC-14;Équipement;Individuel;M;Élevage;3;835000;696000;49;69500;19,5;24;05/05/2026;Gage de matériel
+MC-2026-0286;Tahoua;AC-11;Commerce;Groupe solidaire;F;Commerce;1;130000;65000;0;0;21,0;12;06/05/2026;Caution solidaire
+MC-2026-0287;Tahoua;AC-13;Artisanat;Individuel;M;Artisanat;1;185000;92500;0;0;20,5;12;06/05/2026;Aucune
+MC-2026-0288;Dosso;AC-15;Artisanat;Individuel;M;Artisanat;1;295000;147500;9;29500;21,5;10;07/05/2026;Caution solidaire
+MC-2026-0289;Niamey;AC-01;Commerce;Groupe solidaire;M;Commerce;1;190000;76000;0;0;21,0;10;08/05/2026;Caution solidaire
+MC-2026-0290;Niamey;AC-04;Commerce;Groupe solidaire;F;Commerce;2;120000;48000;0;0;21,5;10;10/05/2026;Caution solidaire
+MC-2026-0291;Tahoua;AC-11;Commerce;Groupe solidaire;F;Commerce;2;155000;77500;0;0;21,0;12;10/05/2026;Caution solidaire
+MC-2026-0292;Niamey;AC-03;Équipement;Individuel;F;Commerce;3;1165000;776500;0;0;18,5;18;11/05/2026;Gage de matériel
+MC-2026-0293;Zinder;AC-10;Campagne agricole;Individuel;M;Agriculture;1;430000;430000;0;0;17,5;9;11/05/2026;Aucune
+MC-2026-0294;Maradi;AC-05;Embouche;Individuel;M;Élevage;5;1640000;546500;0;0;18,5;9;13/05/2026;Gage de matériel
+MC-2026-0295;Niamey;AC-04;Commerce;Groupe solidaire;F;Commerce;1;75000;37500;0;0;21,0;12;13/05/2026;Caution solidaire
+MC-2026-0296;Maradi;AC-06;Artisanat;Groupe solidaire;M;Artisanat;1;145000;58000;0;0;21,0;10;14/05/2026;Caution solidaire
+MC-2026-0297;Maradi;AC-06;Commerce;Groupe solidaire;M;Commerce;1;155000;77500;12;15500;20,5;10;15/05/2026;Caution solidaire
+MC-2026-0298;Niamey;AC-04;Artisanat;Individuel;F;Artisanat;2;560000;326500;3;46500;20,5;12;15/05/2026;Gage de matériel
+MC-2026-0299;Dosso;AC-14;Commerce;Individuel;M;Commerce;1;355000;177500;0;0;22,0;12;16/05/2026;Gage de matériel
+MC-2026-0300;Dosso;AC-15;Commerce;Groupe solidaire;F;Commerce;3;385000;154000;0;0;21,0;10;17/05/2026;Caution solidaire
+MC-2026-0301;Dosso;AC-14;Embouche;Individuel;M;Élevage;2;675000;337500;0;0;20,0;12;18/05/2026;Épargne nantie
+MC-2026-0302;Niamey;AC-02;Commerce;Individuel;F;Commerce;3;315000;157500;0;0;21,0;12;18/05/2026;Épargne nantie
+MC-2026-0303;Maradi;AC-05;Artisanat;Individuel;F;Artisanat;2;280000;112000;0;0;22,0;10;18/05/2026;Épargne nantie
+MC-2026-0304;Dosso;AC-15;Équipement;Individuel;F;Artisanat;1;720000;480000;0;0;18,0;18;19/05/2026;Épargne nantie
+MC-2026-0305;Niamey;AC-01;Commerce;Groupe solidaire;F;Commerce;5;320000;128000;0;0;21,0;10;19/05/2026;Caution solidaire
+MC-2026-0306;Niamey;AC-01;Artisanat;Individuel;M;Artisanat;3;390000;260000;0;0;21,0;18;19/05/2026;Épargne nantie
+MC-2026-0307;Maradi;AC-07;Embouche;Individuel;F;Élevage;1;295000;98500;0;0;18,5;9;19/05/2026;Gage de matériel
+MC-2026-0308;Maradi;AC-07;Commerce;Groupe solidaire;F;Commerce;2;150000;60000;0;0;20,5;10;20/05/2026;Caution solidaire
+MC-2026-0309;Niamey;AC-04;Commerce;Groupe solidaire;F;Commerce;5;245000;98000;0;0;20,0;10;20/05/2026;Caution solidaire
+MC-2026-0310;Dosso;AC-15;Commerce;Groupe solidaire;F;Commerce;2;175000;87500;0;0;21,0;12;21/05/2026;Caution solidaire
+MC-2026-0311;Niamey;AC-01;Artisanat;Individuel;F;Artisanat;1;345000;230000;0;0;22,0;18;21/05/2026;Gage de matériel
+MC-2026-0312;Dosso;AC-14;Commerce;Groupe solidaire;F;Commerce;1;325000;162500;0;0;21,5;12;21/05/2026;Caution solidaire
+MC-2026-0313;Maradi;AC-05;Équipement;Individuel;F;Artisanat;3;1905000;1270000;0;0;20,0;18;22/05/2026;Épargne nantie
+MC-2026-0314;Agadez;AC-17;Artisanat;Individuel;M;Artisanat;1;310000;124000;0;0;21,0;10;24/05/2026;Épargne nantie
+MC-2026-0315;Agadez;AC-16;Commerce;Individuel;M;Commerce;2;280000;112000;0;0;22,0;10;25/05/2026;Épargne nantie
+MC-2026-0316;Niamey;AC-04;Commerce;Individuel;M;Commerce;1;335000;167500;0;0;21,0;12;25/05/2026;Épargne nantie
+MC-2026-0317;Tahoua;AC-12;Campagne agricole;Groupe solidaire;F;Agriculture;4;165000;165000;0;0;18,0;9;26/05/2026;Aucune
+MC-2026-0318;Tahoua;AC-11;Embouche;Individuel;F;Élevage;3;270000;90000;0;0;19,0;9;26/05/2026;Aucune
+MC-2026-0319;Tahoua;AC-12;Embouche;Individuel;M;Élevage;2;950000;475000;66;475000;20,0;6;26/05/2026;Aucune
+MC-2026-0320;Niamey;AC-02;Artisanat;Groupe solidaire;F;Artisanat;2;120000;80000;0;0;22,0;18;26/05/2026;Caution solidaire
+MC-2026-0321;Tahoua;AC-11;Commerce;Groupe solidaire;F;Commerce;5;150000;60000;0;0;21,0;10;27/05/2026;Caution solidaire
+MC-2026-0322;Zinder;AC-10;Artisanat;Groupe solidaire;F;Artisanat;1;90000;60000;0;0;20,0;18;27/05/2026;Épargne nantie
+MC-2026-0323;Maradi;AC-05;Commerce;Groupe solidaire;F;Commerce;2;265000;106000;0;0;21,0;10;28/05/2026;Épargne nantie
+MC-2026-0324;Niamey;AC-03;Embouche;Individuel;F;Élevage;3;355000;118500;0;0;19,5;9;28/05/2026;Gage de matériel
+MC-2026-0325;Zinder;AC-09;Équipement;Individuel;F;Élevage;2;795000;530000;0;0;18,0;18;30/05/2026;Gage de matériel
+MC-2026-0326;Dosso;AC-14;Embouche;Individuel;M;Élevage;1;250000;41500;0;0;19,0;6;31/05/2026;Aucune
+MC-2026-0327;Agadez;AC-17;Campagne agricole;Individuel;M;Agriculture;1;210000;210000;0;0;19,0;8;02/06/2026;Épargne nantie
+MC-2026-0328;Niamey;AC-04;Campagne agricole;Groupe solidaire;F;Agriculture;2;105000;105000;0;0;18,0;6;02/06/2026;Caution solidaire
+MC-2026-0329;Niamey;AC-04;Équipement;Individuel;M;Commerce;6;3340000;2412000;0;0;20,0;18;03/06/2026;Gage de matériel
+MC-2026-0330;Niamey;AC-01;Campagne agricole;Groupe solidaire;F;Agriculture;3;120000;120000;0;0;18,0;9;03/06/2026;Caution solidaire
+MC-2026-0331;Niamey;AC-03;Commerce;Groupe solidaire;F;Commerce;1;100000;58500;0;0;20,0;12;03/06/2026;Caution solidaire
+MC-2026-0332;Zinder;AC-10;Embouche;Groupe solidaire;F;Élevage;2;185000;108000;0;0;18,5;12;04/06/2026;Épargne nantie
+MC-2026-0333;Tahoua;AC-12;Commerce;Groupe solidaire;F;Commerce;6;130000;76000;0;0;21,0;12;05/06/2026;Caution solidaire
+MC-2026-0334;Maradi;AC-06;Équipement;Individuel;F;Élevage;1;1830000;1321500;0;0;18,5;18;06/06/2026;Épargne nantie
+MC-2026-0335;Maradi;AC-06;Commerce;Groupe solidaire;M;Commerce;6;315000;52500;0;0;21,0;6;06/06/2026;Caution solidaire
+MC-2026-0336;Niamey;AC-03;Commerce;Groupe solidaire;F;Commerce;1;60000;10000;0;0;21,5;6;07/06/2026;Caution solidaire
+MC-2026-0337;Niamey;AC-03;Embouche;Groupe solidaire;F;Élevage;5;255000;113500;0;0;19,5;9;07/06/2026;Caution solidaire
+MC-2026-0338;Zinder;AC-10;Commerce;Individuel;M;Commerce;1;205000;34000;0;0;20,5;6;08/06/2026;Épargne nantie
+MC-2026-0339;Tahoua;AC-13;Commerce;Groupe solidaire;F;Commerce;2;90000;15000;0;0;21,0;6;09/06/2026;Caution solidaire
+MC-2026-0340;Agadez;AC-17;Équipement;Individuel;F;Artisanat;1;1475000;1065500;0;0;19,0;18;09/06/2026;Gage de matériel
+MC-2026-0341;Zinder;AC-09;Équipement;Individuel;F;Élevage;5;1465000;1160000;0;0;19,0;24;10/06/2026;Gage de matériel
+MC-2026-0342;Zinder;AC-08;Équipement;Individuel;F;Élevage;1;915000;724500;0;0;18,0;24;10/06/2026;Aucune
+MC-2026-0343;Maradi;AC-07;Campagne agricole;Groupe solidaire;F;Agriculture;1;55000;55000;0;0;18,5;6;11/06/2026;Caution solidaire
+MC-2026-0344;Agadez;AC-17;Campagne agricole;Groupe solidaire;F;Agriculture;1;105000;105000;0;0;19,0;8;11/06/2026;Caution solidaire
+MC-2026-0345;Zinder;AC-10;Commerce;Individuel;M;Commerce;1;370000;61500;0;0;22,0;6;11/06/2026;Gage de matériel
+MC-2026-0346;Niamey;AC-02;Embouche;Individuel;M;Élevage;2;745000;124000;0;0;20,5;6;11/06/2026;Gage de matériel
+MC-2026-0347;Agadez;AC-16;Campagne agricole;Groupe solidaire;M;Agriculture;1;90000;90000;0;0;18,0;9;12/06/2026;Caution solidaire
+MC-2026-0348;Niamey;AC-04;Commerce;Individuel;F;Commerce;3;285000;142500;0;0;21,5;10;12/06/2026;Gage de matériel
+MC-2026-0349;Zinder;AC-09;Artisanat;Groupe solidaire;F;Artisanat;1;150000;75000;0;0;20,0;10;16/06/2026;Caution solidaire
+MC-2026-0350;Zinder;AC-08;Embouche;Groupe solidaire;F;Élevage;2;100000;44500;0;0;19,5;9;16/06/2026;Aucune
+MC-2026-0351;Agadez;AC-17;Embouche;Individuel;F;Élevage;2;365000;61000;0;0;20,5;6;16/06/2026;Épargne nantie
+MC-2026-0352;Niamey;AC-02;Embouche;Individuel;M;Élevage;1;295000;172000;0;0;19,0;12;16/06/2026;Gage de matériel
+MC-2026-0353;Niamey;AC-01;Commerce;Groupe solidaire;F;Commerce;3;295000;172000;0;0;21,0;12;17/06/2026;Caution solidaire
+MC-2026-0354;Maradi;AC-06;Campagne agricole;Groupe solidaire;F;Agriculture;1;145000;145000;0;0;17,5;9;18/06/2026;Caution solidaire
+MC-2026-0355;Maradi;AC-07;Artisanat;Groupe solidaire;F;Artisanat;5;475000;343000;0;0;21,0;18;19/06/2026;Caution solidaire
+MC-2026-0356;Dosso;AC-14;Équipement;Individuel;F;Transport;4;2955000;2339500;0;0;19,0;24;20/06/2026;Gage de matériel
+MC-2026-0357;Niamey;AC-03;Commerce;Individuel;M;Commerce;1;440000;220000;0;0;20,0;10;20/06/2026;Gage de matériel
+MC-2026-0358;Zinder;AC-09;Campagne agricole;Groupe solidaire;F;Agriculture;3;205000;205000;0;0;18,5;6;21/06/2026;Épargne nantie
+MC-2026-0359;Agadez;AC-17;Campagne agricole;Individuel;M;Agriculture;3;245000;245000;0;0;19,0;6;21/06/2026;Gage de matériel
+MC-2026-0360;Niamey;AC-02;Équipement;Individuel;F;Transport;5;2485000;1967500;0;0;18,0;24;21/06/2026;Épargne nantie
+MC-2026-0361;Dosso;AC-14;Commerce;Groupe solidaire;F;Commerce;1;150000;25000;0;0;21,5;6;22/06/2026;Caution solidaire
+MC-2026-0362;Niamey;AC-01;Commerce;Groupe solidaire;M;Commerce;1;135000;22500;0;0;22,0;6;22/06/2026;Épargne nantie
+MC-2026-0363;Agadez;AC-17;Campagne agricole;Individuel;F;Agriculture;4;280000;280000;0;0;18,5;6;22/06/2026;Épargne nantie
+MC-2026-0364;Tahoua;AC-13;Commerce;Individuel;F;Commerce;1;255000;42500;0;0;20,5;6;23/06/2026;Gage de matériel
+MC-2026-0365;Zinder;AC-08;Commerce;Groupe solidaire;F;Commerce;1;70000;11500;0;0;21,5;6;23/06/2026;Épargne nantie
+MC-2026-0366;Niamey;AC-02;Embouche;Individuel;M;Élevage;1;250000;166500;74;125000;20,5;6;26/06/2026;Épargne nantie
+MC-2026-0367;Tahoua;AC-13;Commerce;Individuel;F;Commerce;2;200000;33500;0;0;20,5;6;26/06/2026;Aucune
+MC-2026-0368;Niamey;AC-01;Artisanat;Individuel;F;Artisanat;1;115000;67000;0;0;20,5;12;26/06/2026;Épargne nantie
+MC-2026-0369;Zinder;AC-08;Embouche;Individuel;M;Élevage;1;355000;207000;0;0;19,0;12;26/06/2026;Gage de matériel
+MC-2026-0370;Maradi;AC-06;Commerce;Groupe solidaire;M;Commerce;3;175000;102000;0;0;21,0;12;26/06/2026;Caution solidaire
+MC-2026-0371;Tahoua;AC-11;Campagne agricole;Individuel;M;Agriculture;3;450000;450000;0;0;18,0;6;26/06/2026;Épargne nantie
+MC-2026-0372;Maradi;AC-05;Artisanat;Groupe solidaire;F;Artisanat;4;290000;169000;0;0;21,5;12;27/06/2026;Épargne nantie
+MC-2026-0373;Maradi;AC-07;Campagne agricole;Groupe solidaire;F;Agriculture;1;65000;65000;0;0;19,0;9;27/06/2026;Caution solidaire
+MC-2026-0374;Tahoua;AC-13;Équipement;Individuel;M;Commerce;2;1380000;1092500;0;0;19,0;24;28/06/2026;Aucune
+MC-2026-0375;Maradi;AC-07;Commerce;Individuel;M;Commerce;6;1020000;340000;21;170000;20,5;6;28/06/2026;
+MC-2026-0376;Zinder;AC-08;Commerce;Groupe solidaire;M;Commerce;3;160000;160000;124;133500;20,5;6;29/06/2026;Caution solidaire
+MC-2026-0377;Dosso;AC-14;Artisanat;Individuel;M;Artisanat;2;275000;137500;0;0;21,0;10;30/06/2026;Gage de matériel
+MC-2026-0378;Niamey;AC-01;Embouche;Groupe solidaire;F;Élevage;2;195000;108500;0;0;19,5;9;01/07/2026;Caution solidaire
+MC-2026-0379;Zinder;AC-10;Équipement;Individuel;F;Commerce;1;1120000;871000;0;0;19,0;18;01/07/2026;Épargne nantie
+MC-2026-0380;Dosso;AC-14;Campagne agricole;Groupe solidaire;F;Agriculture;1;235000;235000;0;0;18,5;6;01/07/2026;Caution solidaire
+MC-2026-0381;Dosso;AC-14;Artisanat;Individuel;M;Artisanat;1;345000;230000;0;0;21,0;12;02/07/2026;Épargne nantie
+MC-2026-0382;Niamey;AC-02;Campagne agricole;Groupe solidaire;F;Agriculture;4;360000;360000;0;0;18,0;9;02/07/2026;Caution solidaire
+MC-2026-0383;Maradi;AC-05;Commerce;Groupe solidaire;F;Commerce;6;325000;216500;0;0;21,0;12;03/07/2026;Caution solidaire
+MC-2026-0384;Agadez;AC-17;Commerce;Groupe solidaire;F;Commerce;2;285000;171000;0;0;22,0;10;04/07/2026;Caution solidaire
+MC-2026-0385;Dosso;AC-14;Embouche;Groupe solidaire;F;Élevage;2;315000;105000;0;0;19,0;6;06/07/2026;Caution solidaire
+MC-2026-0386;Dosso;AC-14;Embouche;Groupe solidaire;F;Élevage;3;440000;293500;0;0;19,0;12;08/07/2026;Caution solidaire
+MC-2026-0387;Zinder;AC-09;Embouche;Individuel;F;Élevage;3;765000;425000;0;0;18,5;9;08/07/2026;Épargne nantie
+MC-2026-0388;Niamey;AC-01;Commerce;Individuel;F;Commerce;1;170000;56500;0;0;21,0;6;08/07/2026;Gage de matériel
+MC-2026-0389;Zinder;AC-08;Équipement;Individuel;F;Artisanat;2;865000;673000;0;0;19,5;18;08/07/2026;Épargne nantie
+MC-2026-0390;Agadez;AC-17;Commerce;Groupe solidaire;F;Commerce;1;115000;69000;0;0;21,0;10;09/07/2026;Caution solidaire
+MC-2026-0391;Maradi;AC-06;Commerce;Individuel;M;Commerce;5;1945000;1296500;0;0;20,5;12;12/07/2026;Aucune
+MC-2026-0392;Niamey;AC-04;Embouche;Groupe solidaire;M;Élevage;1;215000;143500;0;0;20,0;12;12/07/2026;Aucune
+MC-2026-0393;Maradi;AC-07;Commerce;Individuel;F;Commerce;1;380000;126500;0;0;22,0;6;13/07/2026;Gage de matériel
+MC-2026-0394;Agadez;AC-16;Commerce;Individuel;F;Commerce;1;215000;129000;0;0;21,0;10;15/07/2026;Épargne nantie
+MC-2026-0395;Maradi;AC-07;Embouche;Groupe solidaire;F;Élevage;2;90000;30000;0;0;18,5;6;16/07/2026;Caution solidaire
+MC-2026-0396;Agadez;AC-16;Commerce;Groupe solidaire;M;Commerce;1;135000;108000;37;27000;21,0;10;16/07/2026;Caution solidaire
+MC-2026-0397;Niamey;AC-02;Équipement;Individuel;M;Élevage;1;1075000;896000;0;0;19,5;24;16/07/2026;Gage de matériel
+MC-2026-0398;Agadez;AC-17;Commerce;Groupe solidaire;F;Commerce;1;140000;93500;0;0;21,5;12;16/07/2026;Aucune
+MC-2026-0399;Maradi;AC-07;Artisanat;Groupe solidaire;M;Artisanat;2;140000;93500;0;0;22,0;12;17/07/2026;Aucune
+MC-2026-0400;Maradi;AC-07;Équipement;Individuel;F;Commerce;3;1470000;1143500;0;0;19,5;18;19/07/2026;Caution solidaire
+MC-2026-0401;Maradi;AC-06;Artisanat;Individuel;F;Artisanat;6;1100000;733500;0;0;22,0;12;19/07/2026;Épargne nantie
+MC-2026-0402;Maradi;AC-06;Campagne agricole;Groupe solidaire;F;Agriculture;2;100000;100000;0;0;18,0;6;20/07/2026;Caution solidaire
+MC-2026-0403;Zinder;AC-08;Équipement;Individuel;F;Artisanat;1;390000;325000;0;0;18,5;24;21/07/2026;Aucune
+MC-2026-0404;Zinder;AC-08;Artisanat;Individuel;M;Artisanat;4;525000;350000;0;0;22,0;12;21/07/2026;Gage de matériel
+MC-2026-0405;Zinder;AC-08;Embouche;Groupe solidaire;F;Élevage;5;460000;306500;0;0;19,0;12;23/07/2026;Caution solidaire
+MC-2026-0406;Niamey;AC-04;Campagne agricole;Groupe solidaire;F;Agriculture;1;125000;125000;0;0;17,0;9;23/07/2026;Caution solidaire
+MC-2026-0407;Maradi;AC-06;Campagne agricole;Groupe solidaire;M;Agriculture;1;60000;60000;0;0;17,5;8;23/07/2026;Caution solidaire
+MC-2026-0408;Niamey;AC-04;Campagne agricole;Individuel;F;Agriculture;1;175000;175000;0;0;17,0;8;24/07/2026;Gage de matériel
+MC-2026-0409;Maradi;AC-06;Équipement;Individuel;F;Commerce;1;510000;396500;0;0;20,0;18;25/07/2026;Gage de matériel
+MC-2026-0410;Zinder;AC-10;Artisanat;Groupe solidaire;F;Artisanat;3;315000;210000;0;0;22,0;12;25/07/2026;Épargne nantie
+MC-2026-0411;Niamey;AC-03;Embouche;Groupe solidaire;M;Élevage;3;360000;120000;0;0;19,5;6;25/07/2026;Caution solidaire
+MC-2026-0412;Niamey;AC-03;Artisanat;Groupe solidaire;F;Artisanat;3;125000;83500;0;0;20,0;12;26/07/2026;Caution solidaire
+MC-2026-0413;Niamey;AC-02;Embouche;Individuel;M;Élevage;1;275000;91500;0;0;20,5;6;26/07/2026;Gage de matériel
+MC-2026-0414;Tahoua;AC-11;Campagne agricole;Groupe solidaire;F;Agriculture;5;135000;135000;0;0;19,0;9;26/07/2026;Caution solidaire
+MC-2026-0415;Zinder;AC-10;Équipement;Individuel;F;Commerce;1;1745000;1357000;0;0;18,0;18;26/07/2026;Aucune
+MC-2026-0416;Zinder;AC-08;Commerce;Individuel;M;Commerce;1;240000;144000;0;0;21,0;10;29/07/2026;Épargne nantie
+MC-2026-0417;Zinder;AC-08;Artisanat;Groupe solidaire;F;Artisanat;2;215000;167000;0;0;21,5;18;30/07/2026;Caution solidaire
+MC-2026-0418;Zinder;AC-09;Embouche;Groupe solidaire;F;Élevage;1;90000;60000;0;0;19,5;12;30/07/2026;Épargne nantie
+MC-2026-0419;Zinder;AC-09;Commerce;Groupe solidaire;F;Commerce;1;125000;94000;0;0;21,0;12;31/07/2026;Caution solidaire
+MC-2026-0420;Maradi;AC-06;Artisanat;Groupe solidaire;F;Artisanat;1;105000;87500;0;0;21,0;18;31/07/2026;Caution solidaire
+MC-2026-0421;Tahoua;AC-11;Commerce;Groupe solidaire;F;Commerce;1;165000;124000;0;0;20,0;12;31/07/2026;Caution solidaire
+MC-2026-0422;Tahoua;AC-11;Commerce;Groupe solidaire;F;Commerce;1;80000;56000;0;0;22,0;10;01/08/2026;Épargne nantie
+MC-2026-0423;Maradi;AC-06;Embouche;Individuel;F;Élevage;3;815000;815000;90;271500;20,5;9;02/08/2026;Épargne nantie
+MC-2026-0424;Maradi;AC-07;Embouche;Groupe solidaire;F;Élevage;1;105000;79000;0;0;19,5;12;03/08/2026;Caution solidaire
+MC-2026-0425;Tahoua;AC-12;Commerce;Individuel;F;Commerce;1;240000;120000;0;0;21,5;6;03/08/2026;Aucune
+MC-2026-0426;Niamey;AC-03;Campagne agricole;Groupe solidaire;F;Agriculture;1;105000;105000;0;0;18,0;6;04/08/2026;Caution solidaire
+MC-2026-0427;Niamey;AC-03;Embouche;Groupe solidaire;F;Élevage;1;140000;105000;0;0;20,0;12;05/08/2026;Caution solidaire
+MC-2026-0428;Niamey;AC-01;Embouche;Groupe solidaire;F;Élevage;1;210000;157500;0;0;20,0;12;05/08/2026;Caution solidaire
+MC-2026-0429;Niamey;AC-01;Commerce;Groupe solidaire;F;Commerce;4;265000;199000;0;0;22,0;12;06/08/2026;Épargne nantie
+MC-2026-0430;Niamey;AC-03;Commerce;Individuel;M;Commerce;1;465000;325500;0;0;20,5;10;08/08/2026;Gage de matériel
+MC-2026-0431;Maradi;AC-05;Commerce;Groupe solidaire;F;Commerce;2;190000;142500;0;0;20,0;12;09/08/2026;Caution solidaire
+MC-2026-0432;Niamey;AC-04;Commerce;Individuel;F;Commerce;4;735000;367500;0;0;21,0;6;09/08/2026;Gage de matériel
+MC-2026-0433;Tahoua;AC-13;Commerce;Groupe solidaire;F;Commerce;1;60000;42000;0;0;20,5;10;11/08/2026;Épargne nantie
+MC-2026-0434;Agadez;AC-17;Équipement;Individuel;M;Artisanat;3;2525000;2104000;0;0;18,0;18;12/08/2026;Gage de matériel
+MC-2026-0435;Maradi;AC-07;Embouche;Groupe solidaire;F;Élevage;2;160000;120000;0;0;20,5;12;12/08/2026;Caution solidaire
+MC-2026-0436;Dosso;AC-14;Équipement;Individuel;M;Transport;1;1200000;1050000;0;0;20,0;24;12/08/2026;Épargne nantie
+MC-2026-0437;Niamey;AC-03;Embouche;Groupe solidaire;F;Élevage;1;70000;35000;0;0;20,0;6;13/08/2026;Caution solidaire
+MC-2026-0438;Zinder;AC-08;Campagne agricole;Groupe solidaire;M;Agriculture;2;160000;160000;0;0;18,5;6;14/08/2026;Caution solidaire
+MC-2026-0439;Niamey;AC-04;Campagne agricole;Individuel;M;Agriculture;2;595000;595000;0;0;17,0;8;14/08/2026;Aucune
+MC-2026-0440;Dosso;AC-15;Commerce;Individuel;F;Commerce;1;205000;143500;0;0;20,0;10;14/08/2026;Gage de matériel
+MC-2026-0441;Tahoua;AC-12;Artisanat;Individuel;M;Artisanat;2;505000;505000;77;126000;21,5;12;15/08/2026;Gage de matériel
+MC-2026-0442;Maradi;AC-07;Équipement;Individuel;F;Transport;2;875000;765500;0;0;18,0;24;16/08/2026;Épargne nantie
+MC-2026-0443;Maradi;AC-05;Commerce;Groupe solidaire;F;Commerce;2;175000;131000;0;0;21,0;12;16/08/2026;Caution solidaire
+MC-2026-0444;Dosso;AC-14;Commerce;Groupe solidaire;F;Commerce;1;70000;35000;0;0;21,0;6;16/08/2026;Épargne nantie
+MC-2026-0445;Zinder;AC-10;Commerce;Individuel;M;Commerce;1;420000;294000;0;0;21,0;10;17/08/2026;Épargne nantie
+MC-2026-0446;Niamey;AC-02;Commerce;Groupe solidaire;M;Commerce;1;125000;87500;0;0;22,0;10;17/08/2026;Caution solidaire
+MC-2026-0447;Maradi;AC-06;Commerce;Groupe solidaire;F;Commerce;2;200000;150000;0;0;21,0;12;17/08/2026;Aucune
+MC-2026-0448;Niamey;AC-02;Embouche;Groupe solidaire;F;Élevage;3;310000;310000;65;103500;19,5;9;19/08/2026;Caution solidaire
+MC-2026-0449;Niamey;AC-04;Commerce;Individuel;M;Commerce;1;1020000;714000;0;0;21,5;10;19/08/2026;Gage de matériel
+MC-2026-0450;Maradi;AC-06;Campagne agricole;Individuel;F;Agriculture;1;185000;185000;0;0;18,0;9;19/08/2026;Gage de matériel
+MC-2026-0451;Zinder;AC-09;Commerce;Groupe solidaire;F;Commerce;1;170000;85000;0;0;20,0;6;20/08/2026;Caution solidaire
+MC-2026-0452;Tahoua;AC-11;Commerce;Groupe solidaire;F;Commerce;2;90000;45000;0;0;20,5;6;21/08/2026;Caution solidaire
+MC-2026-0453;Maradi;AC-07;Campagne agricole;Groupe solidaire;F;Agriculture;3;195000;195000;0;0;18,5;6;22/08/2026;Caution solidaire
+MC-2026-0454;Niamey;AC-01;Artisanat;Individuel;M;Artisanat;3;790000;553000;0;0;22,0;10;22/08/2026;Gage de matériel
+MC-2026-0455;Zinder;AC-09;Équipement;Individuel;M;Élevage;1;1505000;1317000;0;0;19,0;24;22/08/2026;Gage de matériel
+MC-2026-0456;Zinder;AC-08;Commerce;Individuel;M;Commerce;1;135000;94500;0;0;22,0;10;23/08/2026;Gage de matériel
+MC-2026-0457;Zinder;AC-08;Embouche;Individuel;F;Élevage;1;195000;195000;68;49000;20,5;12;24/08/2026;Gage de matériel
+MC-2026-0458;Niamey;AC-02;Commerce;Individuel;F;Commerce;1;475000;332500;0;0;21,0;10;25/08/2026;Aucune
+MC-2026-0459;Niamey;AC-03;Campagne agricole;Individuel;F;Agriculture;6;2300000;2300000;0;0;19,0;9;25/08/2026;Gage de matériel
+MC-2026-0460;Zinder;AC-10;Embouche;Individuel;F;Élevage;2;380000;253500;0;0;19,5;9;25/08/2026;
+MC-2026-0461;Niamey;AC-03;Campagne agricole;Groupe solidaire;F;Agriculture;1;115000;115000;0;0;17,5;9;26/08/2026;Caution solidaire
+MC-2026-0462;Niamey;AC-04;Commerce;Individuel;M;Commerce;1;365000;182500;0;0;20,5;6;26/08/2026;Gage de matériel
+MC-2026-0463;Agadez;AC-17;Artisanat;Individuel;F;Artisanat;2;675000;562500;0;0;21,0;18;27/08/2026;Gage de matériel
+MC-2026-0464;Tahoua;AC-11;Artisanat;Individuel;M;Artisanat;1;225000;169000;0;0;21,5;12;27/08/2026;Aucune
+MC-2026-0465;Niamey;AC-02;Équipement;Individuel;F;Commerce;1;1275000;1115500;0;0;18,0;24;27/08/2026;Aucune
+MC-2026-0466;Tahoua;AC-11;Artisanat;Groupe solidaire;F;Artisanat;1;390000;325000;0;0;20,0;18;27/08/2026;Caution solidaire
+MC-2026-0467;Niamey;AC-03;Embouche;Groupe solidaire;F;Élevage;1;160000;133500;8;13500;19,0;12;28/08/2026;Caution solidaire
+MC-2026-0468;Maradi;AC-05;Campagne agricole;Individuel;M;Agriculture;1;370000;370000;0;0;18,0;9;28/08/2026;Épargne nantie
+MC-2026-0469;Tahoua;AC-11;Commerce;Individuel;F;Commerce;2;60000;30000;0;0;21,0;6;29/08/2026;Épargne nantie
+MC-2026-0470;Maradi;AC-07;Artisanat;Individuel;F;Artisanat;2;385000;321000;0;0;21,0;18;30/08/2026;Gage de matériel
+MC-2026-0471;Dosso;AC-14;Commerce;Groupe solidaire;F;Commerce;3;140000;93500;0;0;20,0;6;31/08/2026;Caution solidaire
+MC-2026-0472;Niamey;AC-04;Campagne agricole;Groupe solidaire;F;Agriculture;1;115000;115000;0;0;18,5;9;31/08/2026;Caution solidaire
+MC-2026-0473;Maradi;AC-05;Embouche;Groupe solidaire;M;Élevage;6;285000;190000;0;0;18,5;6;01/09/2026;Caution solidaire
+MC-2026-0474;Agadez;AC-17;Embouche;Groupe solidaire;F;Élevage;1;170000;113500;0;0;20,0;6;01/09/2026;Caution solidaire
+MC-2026-0475;Niamey;AC-04;Embouche;Groupe solidaire;M;Élevage;1;150000;100000;0;0;19,0;6;03/09/2026;Épargne nantie
+MC-2026-0476;Niamey;AC-01;Équipement;Individuel;M;Transport;1;895000;895000;52;99500;18,5;18;03/09/2026;Épargne nantie
+MC-2026-0477;Niamey;AC-04;Campagne agricole;Groupe solidaire;F;Agriculture;2;130000;130000;0;0;17,0;9;04/09/2026;Caution solidaire
+MC-2026-0478;Maradi;AC-07;Embouche;Groupe solidaire;M;Élevage;2;230000;191500;0;0;20,5;12;04/09/2026;Épargne nantie
+MC-2026-0479;Niamey;AC-04;Artisanat;Individuel;F;Artisanat;1;1105000;884000;0;0;22,0;10;05/09/2026;Gage de matériel
+MC-2026-0480;Dosso;AC-14;Campagne agricole;Groupe solidaire;M;Agriculture;4;145000;145000;0;0;17,5;9;05/09/2026;Épargne nantie
+MC-2026-0481;Niamey;AC-01;Équipement;Individuel;F;Artisanat;3;995000;912000;0;0;18,5;24;06/09/2026;Gage de matériel
+MC-2026-0482;Niamey;AC-03;Commerce;Individuel;M;Commerce;2;400000;333500;0;0;22,0;12;06/09/2026;Caution solidaire
+MC-2026-0483;Niamey;AC-01;Artisanat;Groupe solidaire;F;Artisanat;1;80000;71000;0;0;21,0;18;07/09/2026;Caution solidaire
+MC-2026-0484;Tahoua;AC-11;Embouche;Groupe solidaire;F;Élevage;3;295000;196500;0;0;19,5;6;07/09/2026;Épargne nantie
+MC-2026-0485;Dosso;AC-14;Campagne agricole;Individuel;M;Agriculture;1;295000;295000;0;0;18,0;6;08/09/2026;Épargne nantie
+MC-2026-0486;Niamey;AC-01;Artisanat;Groupe solidaire;F;Artisanat;6;545000;484500;0;0;22,0;18;08/09/2026;Caution solidaire
+MC-2026-0487;Niamey;AC-03;Campagne agricole;Individuel;M;Agriculture;4;590000;590000;0;0;19,0;9;08/09/2026;Aucune
+MC-2026-0488;Tahoua;AC-13;Commerce;Groupe solidaire;F;Commerce;3;195000;156000;0;0;21,5;10;08/09/2026;Aucune
+MC-2026-0489;Niamey;AC-03;Commerce;Groupe solidaire;F;Commerce;1;105000;70000;0;0;21,5;6;10/09/2026;Caution solidaire
+MC-2026-0490;Dosso;AC-15;Commerce;Individuel;M;Commerce;2;260000;216500;0;0;21,5;12;10/09/2026;Épargne nantie
+MC-2026-0491;Niamey;AC-03;Commerce;Groupe solidaire;F;Commerce;1;95000;79000;0;0;20,5;12;10/09/2026;Épargne nantie
+MC-2026-0492;Maradi;AC-07;Équipement;Individuel;F;Commerce;2;1990000;1824000;0;0;19,0;24;10/09/2026;Gage de matériel
+MC-2026-0493;Dosso;AC-14;Campagne agricole;Groupe solidaire;F;Agriculture;2;240000;240000;0;0;17,5;6;11/09/2026;Caution solidaire
+MC-2026-0494;Niamey;AC-04;Artisanat;Individuel;M;Artisanat;4;330000;264000;0;0;20,5;10;12/09/2026;Gage de matériel
+MC-2026-0495;Dosso;AC-15;Campagne agricole;Individuel;F;Agriculture;1;225000;225000;0;0;17,5;8;14/09/2026;Aucune
+MC-2026-0496;Tahoua;AC-12;Équipement;Individuel;F;Artisanat;3;2445000;2173500;0;0;19,0;18;14/09/2026;Épargne nantie
+MC-2026-0497;Maradi;AC-06;Embouche;Groupe solidaire;M;Élevage;3;105000;70000;0;0;20,0;6;15/09/2026;Épargne nantie
+MC-2026-0498;Niamey;AC-03;Commerce;Groupe solidaire;F;Commerce;1;50000;40000;0;0;21,0;10;15/09/2026;Caution solidaire
+MC-2026-0499;Maradi;AC-06;Campagne agricole;Individuel;M;Agriculture;1;195000;195000;0;0;18,0;9;15/09/2026;Épargne nantie
+MC-2026-0500;Tahoua;AC-11;Campagne agricole;Groupe solidaire;F;Agriculture;2;50000;50000;0;0;18,0;8;15/09/2026;Caution solidaire
+MC-2026-0501;Niamey;AC-03;Commerce;Groupe solidaire;F;Commerce;1;220000;176000;0;0;22,0;10;16/09/2026;Aucune
+MC-2026-0502;Zinder;AC-10;Artisanat;Groupe solidaire;F;Artisanat;1;215000;179000;0;0;21,5;12;16/09/2026;Caution solidaire
+MC-2026-0503;Niamey;AC-01;Équipement;Individuel;F;Commerce;1;865000;793000;0;0;19,5;24;17/09/2026;Caution solidaire
+MC-2026-0504;Niamey;AC-04;Artisanat;Individuel;M;Artisanat;3;320000;284500;0;0;21,0;18;18/09/2026;Épargne nantie
+MC-2026-0505;Niamey;AC-01;Équipement;Individuel;F;Élevage;2;560000;513500;0;0;20,0;24;18/09/2026;Gage de matériel
+MC-2026-0506;Niamey;AC-03;Commerce;Individuel;M;Commerce;2;360000;288000;0;0;21,0;10;19/09/2026;Gage de matériel
+MC-2026-0507;Zinder;AC-08;Embouche;Groupe solidaire;F;Élevage;6;205000;136500;0;0;18,5;6;19/09/2026;Caution solidaire
+MC-2026-0508;Tahoua;AC-12;Commerce;Groupe solidaire;M;Commerce;2;240000;192000;0;0;21,0;10;21/09/2026;Caution solidaire
+MC-2026-0509;Zinder;AC-09;Embouche;Individuel;M;Élevage;1;340000;226500;0;0;20,5;6;23/09/2026;Épargne nantie
+MC-2026-0510;Zinder;AC-09;Campagne agricole;Groupe solidaire;F;Agriculture;1;140000;140000;0;0;18,5;8;24/09/2026;Caution solidaire
+MC-2026-0511;Niamey;AC-01;Campagne agricole;Individuel;F;Agriculture;2;375000;375000;0;0;18,0;6;24/09/2026;Gage de matériel
+MC-2026-0512;Niamey;AC-03;Embouche;Individuel;M;Élevage;1;400000;266500;0;0;20,5;6;25/09/2026;Épargne nantie
+MC-2026-0513;Tahoua;AC-12;Embouche;Groupe solidaire;F;Élevage;1;285000;253500;16;31500;19,5;9;25/09/2026;
+MC-2026-0514;Tahoua;AC-13;Équipement;Individuel;M;Transport;3;1350000;1200000;0;0;18,5;18;26/09/2026;Gage de matériel
+MC-2026-0515;Zinder;AC-08;Commerce;Groupe solidaire;F;Commerce;1;195000;156000;0;0;22,0;10;27/09/2026;Caution solidaire
+MC-2026-0516;Zinder;AC-10;Campagne agricole;Groupe solidaire;F;Agriculture;4;130000;130000;0;0;19,0;8;27/09/2026;Caution solidaire
+MC-2026-0517;Maradi;AC-05;Embouche;Individuel;F;Élevage;1;685000;456500;0;0;19,5;6;27/09/2026;Aucune
+MC-2026-0518;Tahoua;AC-12;Campagne agricole;Groupe solidaire;F;Agriculture;1;150000;150000;0;0;19,0;9;28/09/2026;Épargne nantie
+MC-2026-0519;Agadez;AC-16;Artisanat;Groupe solidaire;F;Artisanat;2;200000;160000;0;0;20,0;10;28/09/2026;Aucune
+MC-2026-0520;Maradi;AC-05;Équipement;Individuel;F;Élevage;1;1185000;1053500;0;0;19,0;18;28/09/2026;Épargne nantie
+MC-2026-0521;Niamey;AC-04;Commerce;Individuel;F;Commerce;1;655000;546000;0;0;20,0;12;29/09/2026;Épargne nantie
+MC-2026-0522;Niamey;AC-02;Embouche;Groupe solidaire;F;Élevage;1;275000;183500;0;0;19,5;6;30/09/2026;Caution solidaire
+MC-2026-0523;Zinder;AC-09;Campagne agricole;Individuel;M;Agriculture;3;470000;470000;0;0;17,0;8;30/09/2026;Gage de matériel
+MC-2026-0524;Zinder;AC-08;Commerce;Individuel;M;Commerce;3;490000;449000;0;0;21,0;12;01/10/2026;Gage de matériel
+MC-2026-0525;Zinder;AC-10;Artisanat;Groupe solidaire;M;Artisanat;3;285000;256500;0;0;21,0;10;03/10/2026;Caution solidaire
+MC-2026-0526;Niamey;AC-03;Embouche;Individuel;F;Élevage;2;675000;600000;0;0;20,5;9;03/10/2026;Gage de matériel
+MC-2026-0527;Zinder;AC-08;Commerce;Groupe solidaire;F;Commerce;2;135000;121500;0;0;21,0;10;04/10/2026;Épargne nantie
+MC-2026-0528;Agadez;AC-17;Commerce;Groupe solidaire;F;Commerce;3;135000;124000;0;0;20,0;12;04/10/2026;Caution solidaire
+MC-2026-0529;Niamey;AC-01;Embouche;Groupe solidaire;F;Élevage;1;65000;59500;0;0;20,0;12;05/10/2026;Caution solidaire
+MC-2026-0530;Dosso;AC-14;Artisanat;Individuel;M;Artisanat;1;245000;231500;0;0;20,5;18;06/10/2026;Aucune
+MC-2026-0531;Maradi;AC-07;Commerce;Individuel;F;Commerce;1;450000;375000;0;0;21,0;6;07/10/2026;Gage de matériel
+MC-2026-0532;Maradi;AC-07;Artisanat;Groupe solidaire;F;Artisanat;2;65000;65000;24;6500;20,5;10;07/10/2026;Caution solidaire
+MC-2026-0533;Niamey;AC-01;Campagne agricole;Individuel;M;Agriculture;2;510000;510000;0;0;17,5;8;07/10/2026;Épargne nantie
+MC-2026-0534;Niamey;AC-02;Artisanat;Groupe solidaire;F;Artisanat;3;260000;234000;0;0;20,0;10;07/10/2026;Caution solidaire
+MC-2026-0535;Tahoua;AC-12;Commerce;Individuel;M;Commerce;1;495000;454000;0;0;21,0;12;07/10/2026;Aucune
+MC-2026-0536;Zinder;AC-08;Artisanat;Groupe solidaire;F;Artisanat;3;275000;259500;0;0;20,0;18;08/10/2026;Caution solidaire
+MC-2026-0537;Agadez;AC-16;Artisanat;Groupe solidaire;F;Artisanat;1;90000;82500;0;0;22,0;12;08/10/2026;Caution solidaire
+MC-2026-0538;Niamey;AC-04;Commerce;Groupe solidaire;F;Commerce;2;140000;116500;0;0;22,0;6;08/10/2026;Caution solidaire
+MC-2026-0539;Tahoua;AC-11;Embouche;Groupe solidaire;F;Élevage;1;180000;150000;0;0;20,0;6;09/10/2026;Caution solidaire
+MC-2026-0540;Dosso;AC-15;Équipement;Individuel;F;Commerce;1;885000;848000;0;0;19,5;24;09/10/2026;Épargne nantie
+MC-2026-0541;Zinder;AC-10;Commerce;Individuel;M;Commerce;1;260000;234000;0;0;20,0;10;10/10/2026;Épargne nantie
+MC-2026-0542;Maradi;AC-05;Artisanat;Groupe solidaire;F;Artisanat;1;120000;113500;0;0;22,0;18;10/10/2026;Épargne nantie
+MC-2026-0543;Maradi;AC-05;Commerce;Individuel;M;Commerce;3;615000;553500;0;0;20,5;10;10/10/2026;Caution solidaire
+MC-2026-0544;Niamey;AC-04;Campagne agricole;Groupe solidaire;M;Agriculture;2;50000;50000;0;0;17,0;9;11/10/2026;Caution solidaire
+MC-2026-0545;Zinder;AC-10;Commerce;Groupe solidaire;F;Commerce;1;90000;81000;0;0;22,0;10;11/10/2026;Aucune
+MC-2026-0546;Niamey;AC-04;Campagne agricole;Individuel;M;Agriculture;2;175000;175000;0;0;19,0;6;12/10/2026;Épargne nantie
+MC-2026-0547;Tahoua;AC-13;Artisanat;Groupe solidaire;F;Artisanat;3;85000;76500;0;0;21,5;10;13/10/2026;Caution solidaire
+MC-2026-0548;Maradi;AC-06;Commerce;Groupe solidaire;F;Commerce;1;125000;114500;0;0;21,0;12;13/10/2026;Caution solidaire
+MC-2026-0549;Maradi;AC-07;Embouche;Individuel;M;Élevage;1;450000;400000;0;0;20,0;9;14/10/2026;Caution solidaire
+MC-2026-0550;Dosso;AC-14;Équipement;Individuel;F;Artisanat;2;1920000;1840000;0;0;19,0;24;14/10/2026;Gage de matériel
+MC-2026-0551;Dosso;AC-15;Artisanat;Groupe solidaire;F;Artisanat;3;200000;189000;0;0;21,0;18;15/10/2026;Caution solidaire
+MC-2026-0552;Niamey;AC-02;Artisanat;Individuel;F;Artisanat;1;425000;401500;0;0;21,5;18;15/10/2026;Aucune
+MC-2026-0553;Niamey;AC-02;Commerce;Groupe solidaire;F;Commerce;1;90000;81000;0;0;20,5;10;15/10/2026;Épargne nantie
+MC-2026-0554;Dosso;AC-14;Artisanat;Groupe solidaire;F;Artisanat;3;80000;75500;0;0;20,5;18;15/10/2026;Caution solidaire
+MC-2026-0555;Zinder;AC-08;Commerce;Groupe solidaire;F;Commerce;1;125000;112500;0;0;21,0;10;15/10/2026;Caution solidaire
+MC-2026-0556;Niamey;AC-02;Artisanat;Groupe solidaire;F;Artisanat;3;195000;184000;0;0;20,5;18;16/10/2026;Caution solidaire
+MC-2026-0557;Maradi;AC-06;Commerce;Individuel;M;Commerce;3;650000;596000;0;0;21,0;12;17/10/2026;Gage de matériel
+MC-2026-0558;Dosso;AC-14;Campagne agricole;Individuel;F;Agriculture;1;240000;240000;0;0;18,5;9;18/10/2026;Épargne nantie
+MC-2026-0559;Niamey;AC-04;Commerce;Groupe solidaire;F;Commerce;1;85000;78000;0;0;21,5;12;20/10/2026;Caution solidaire
+MC-2026-0560;Maradi;AC-06;Embouche;Individuel;M;Élevage;2;510000;467500;0;0;19,0;12;21/10/2026;Gage de matériel
+MC-2026-0561;Tahoua;AC-12;Équipement;Individuel;F;Élevage;3;815000;781000;0;0;19,5;24;21/10/2026;Épargne nantie
+MC-2026-0562;Maradi;AC-07;Commerce;Groupe solidaire;F;Commerce;2;250000;229000;0;0;21,0;12;21/10/2026;Caution solidaire
+MC-2026-0563;Dosso;AC-15;Commerce;Individuel;F;Commerce;6;835000;835000;9;139000;21,5;6;22/10/2026;Gage de matériel
+MC-2026-0564;Tahoua;AC-11;Commerce;Groupe solidaire;F;Commerce;1;215000;179000;0;0;22,0;6;22/10/2026;Caution solidaire
+MC-2026-0565;Zinder;AC-08;Commerce;Individuel;F;Commerce;4;520000;468000;0;0;22,0;10;24/10/2026;Gage de matériel
+MC-2026-0566;Niamey;AC-02;Commerce;Individuel;M;Commerce;1;585000;526500;0;0;21,0;10;24/10/2026;Gage de matériel
+MC-2026-0567;Zinder;AC-08;Commerce;Individuel;M;Commerce;2;210000;189000;0;0;21,0;10;25/10/2026;Épargne nantie
+MC-2026-0568;Agadez;AC-16;Artisanat;Groupe solidaire;F;Artisanat;4;530000;530000;6;44000;21,5;12;25/10/2026;Caution solidaire
+MC-2026-0569;Zinder;AC-09;Embouche;Individuel;F;Élevage;1;485000;444500;0;0;20,5;12;25/10/2026;Gage de matériel
+MC-2026-0570;Niamey;AC-01;Embouche;Groupe solidaire;F;Élevage;1;80000;73500;0;0;20,0;12;25/10/2026;Caution solidaire
+MC-2026-0571;Tahoua;AC-11;Artisanat;Groupe solidaire;F;Artisanat;4;265000;243000;0;0;20,0;12;26/10/2026;Caution solidaire
+MC-2026-0572;Niamey;AC-01;Commerce;Groupe solidaire;F;Commerce;1;400000;366500;0;0;21,0;12;26/10/2026;Caution solidaire
+MC-2026-0573;Dosso;AC-14;Embouche;Groupe solidaire;F;Élevage;1;140000;128500;0;0;20,0;12;26/10/2026;Caution solidaire
+MC-2026-0574;Zinder;AC-08;Embouche;Groupe solidaire;F;Élevage;2;210000;192500;0;0;19,5;12;26/10/2026;Caution solidaire
+MC-2026-0575;Maradi;AC-06;Campagne agricole;Groupe solidaire;M;Agriculture;3;140000;140000;0;0;18,0;6;26/10/2026;Épargne nantie
+MC-2026-0576;Maradi;AC-06;Campagne agricole;Groupe solidaire;F;Agriculture;1;95000;95000;0;0;18,0;8;26/10/2026;Caution solidaire
+MC-2026-0577;Dosso;AC-14;Artisanat;Individuel;M;Artisanat;1;355000;335500;0;0;21,0;18;27/10/2026;Gage de matériel
+MC-2026-0578;Maradi;AC-07;Campagne agricole;Groupe solidaire;M;Agriculture;4;260000;260000;0;0;18,0;9;27/10/2026;Caution solidaire
+MC-2026-0579;Niamey;AC-04;Artisanat;Groupe solidaire;F;Artisanat;3;425000;401500;0;0;21,5;18;28/10/2026;Caution solidaire
+MC-2026-0580;Maradi;AC-07;Équipement;Individuel;F;Commerce;3;640000;604500;0;0;18,5;18;28/10/2026;Aucune
+MC-2026-0581;Zinder;AC-09;Campagne agricole;Groupe solidaire;M;Agriculture;1;80000;80000;0;0;18,0;6;28/10/2026;Caution solidaire
+MC-2026-0582;Niamey;AC-04;Commerce;Groupe solidaire;M;Commerce;3;170000;141500;0;0;21,0;6;29/10/2026;Caution solidaire
+MC-2026-0583;Agadez;AC-16;Campagne agricole;Individuel;F;Agriculture;1;270000;270000;0;0;19,0;8;30/10/2026;Gage de matériel
+MC-2026-0584;Niamey;AC-02;Équipement;Individuel;F;Transport;1;880000;880000;1;49000;19,5;18;30/10/2026;Épargne nantie
+MC-2026-0585;Dosso;AC-14;Campagne agricole;Groupe solidaire;F;Agriculture;1;75000;75000;0;0;17,5;6;01/11/2026;Caution solidaire
+MC-2026-0586;Maradi;AC-07;Artisanat;Individuel;M;Artisanat;1;250000;250000;0;0;22,0;18;03/11/2026;Caution solidaire
+MC-2026-0587;Agadez;AC-17;Commerce;Individuel;M;Commerce;2;390000;390000;0;0;21,0;12;04/11/2026;Épargne nantie
+MC-2026-0588;Tahoua;AC-13;Commerce;Individuel;M;Commerce;1;450000;450000;0;0;22,0;6;05/11/2026;Caution solidaire
+MC-2026-0589;Niamey;AC-01;Équipement;Individuel;F;Transport;2;780000;780000;0;0;19,0;18;05/11/2026;Épargne nantie
+MC-2026-0590;Tahoua;AC-13;Campagne agricole;Groupe solidaire;F;Agriculture;2;120000;120000;0;0;18,0;6;06/11/2026;Caution solidaire
+MC-2026-0591;Tahoua;AC-12;Commerce;Groupe solidaire;F;Commerce;2;75000;75000;0;0;21,0;12;07/11/2026;Épargne nantie
+MC-2026-0592;Tahoua;AC-11;Commerce;Individuel;M;Commerce;2;625000;625000;0;0;22,0;6;07/11/2026;Aucune
+MC-2026-0593;Maradi;AC-07;Campagne agricole;Individuel;M;Agriculture;3;375000;375000;0;0;18,0;8;07/11/2026;Gage de matériel
+MC-2026-0594;Tahoua;AC-13;Commerce;Individuel;F;Commerce;2;330000;330000;0;0;22,0;10;07/11/2026;Gage de matériel
+MC-2026-0595;Niamey;AC-02;Artisanat;Groupe solidaire;F;Artisanat;2;180000;180000;0;0;20,0;12;08/11/2026;Aucune
+MC-2026-0596;Niamey;AC-03;Équipement;Individuel;F;Commerce;1;1065000;1065000;0;0;18,0;24;08/11/2026;Épargne nantie
+MC-2026-0597;Dosso;AC-14;Équipement;Individuel;M;Transport;1;355000;355000;0;0;19,0;18;08/11/2026;Épargne nantie
+MC-2026-0598;Niamey;AC-03;Campagne agricole;Individuel;F;Agriculture;2;485000;485000;0;0;18,0;8;08/11/2026;Gage de matériel
+MC-2026-0599;Zinder;AC-09;Commerce;Individuel;F;Commerce;2;685000;685000;0;0;20,0;12;08/11/2026;Épargne nantie
+MC-2026-0600;Maradi;AC-07;Commerce;Groupe solidaire;F;Commerce;3;175000;175000;0;0;21,5;10;08/11/2026;Épargne nantie
+MC-2026-0601;Zinder;AC-09;Campagne agricole;Individuel;F;Agriculture;1;220000;220000;0;0;19,0;9;09/11/2026;Gage de matériel
+MC-2026-0602;Agadez;AC-17;Commerce;Groupe solidaire;M;Commerce;1;110000;110000;0;0;21,0;6;09/11/2026;Caution solidaire
+MC-2026-0603;Tahoua;AC-12;Commerce;Groupe solidaire;F;Commerce;2;355000;355000;0;0;21,5;6;09/11/2026;Épargne nantie
+MC-2026-0604;Zinder;AC-08;Commerce;Individuel;M;Commerce;2;1365000;1365000;0;0;21,5;6;09/11/2026;Épargne nantie
+MC-2026-0605;Zinder;AC-09;Artisanat;Groupe solidaire;F;Artisanat;4;200000;200000;0;0;21,0;18;10/11/2026;Épargne nantie
+MC-2026-0606;Niamey;AC-04;Commerce;Individuel;F;Commerce;4;630000;630000;0;0;21,0;12;11/11/2026;Gage de matériel
+MC-2026-0607;Niamey;AC-03;Embouche;Individuel;M;Élevage;1;400000;400000;0;0;20,0;12;11/11/2026;Gage de matériel
+MC-2026-0608;Zinder;AC-10;Embouche;Individuel;F;Élevage;3;535000;535000;0;0;20,0;6;13/11/2026;Gage de matériel
+MC-2026-0609;Maradi;AC-06;Commerce;Groupe solidaire;F;Commerce;3;115000;115000;0;0;20,0;10;14/11/2026;Épargne nantie
+MC-2026-0610;Agadez;AC-17;Commerce;Individuel;F;Commerce;3;650000;650000;0;0;20,0;12;15/11/2026;Aucune
+MC-2026-0611;Niamey;AC-02;Campagne agricole;Groupe solidaire;M;Agriculture;1;95000;95000;0;0;19,0;6;15/11/2026;Aucune
+MC-2026-0612;Niamey;AC-03;Embouche;Individuel;F;Élevage;3;1000000;1000000;0;0;19,5;12;16/11/2026;Épargne nantie
+MC-2026-0613;Niamey;AC-03;Équipement;Individuel;F;Commerce;4;1230000;1230000;0;0;19,0;24;16/11/2026;Épargne nantie
+MC-2026-0614;Zinder;AC-08;Commerce;Individuel;F;Commerce;4;260000;260000;0;0;20,5;6;16/11/2026;Caution solidaire
+MC-2026-0615;Agadez;AC-16;Équipement;Individuel;F;Transport;4;960000;960000;0;0;19,5;24;16/11/2026;Caution solidaire
+MC-2026-0616;Agadez;AC-16;Commerce;Individuel;F;Commerce;1;390000;390000;0;0;20,0;6;17/11/2026;Épargne nantie
+MC-2026-0617;Zinder;AC-08;Commerce;Groupe solidaire;M;Commerce;2;275000;275000;0;0;21,0;10;17/11/2026;Caution solidaire
+MC-2026-0618;Maradi;AC-07;Embouche;Groupe solidaire;F;Élevage;1;170000;170000;0;0;19,5;12;18/11/2026;Caution solidaire
+MC-2026-0619;Dosso;AC-14;Campagne agricole;Groupe solidaire;F;Agriculture;1;260000;260000;0;0;17,0;8;18/11/2026;Épargne nantie
+MC-2026-0620;Maradi;AC-05;Embouche;Individuel;F;Élevage;1;1005000;1005000;0;0;18,5;12;19/11/2026;Gage de matériel
+MC-2026-0621;Maradi;AC-05;Embouche;Individuel;F;Élevage;1;190000;190000;0;0;20,5;9;19/11/2026;Épargne nantie
+MC-2026-0622;Maradi;AC-05;Commerce;Individuel;F;Commerce;2;430000;430000;0;0;21,0;10;19/11/2026;Gage de matériel
+MC-2026-0623;Niamey;AC-02;Artisanat;Individuel;M;Artisanat;1;305000;305000;0;0;20,0;18;19/11/2026;Aucune
+MC-2026-0624;Dosso;AC-15;Équipement;Individuel;M;Commerce;4;2580000;2580000;0;0;18,5;18;19/11/2026;Épargne nantie
+MC-2026-0625;Zinder;AC-09;Embouche;Groupe solidaire;M;Élevage;1;140000;140000;0;0;19,5;6;19/11/2026;Caution solidaire
+MC-2026-0626;Dosso;AC-15;Commerce;Individuel;M;Commerce;1;275000;275000;0;0;21,0;12;20/11/2026;Épargne nantie
+MC-2026-0627;Zinder;AC-10;Commerce;Individuel;M;Commerce;3;395000;395000;0;0;20,5;12;21/11/2026;Gage de matériel
+MC-2026-0628;Tahoua;AC-11;Campagne agricole;Groupe solidaire;F;Agriculture;2;275000;275000;0;0;19,0;6;22/11/2026;Caution solidaire
+MC-2026-0629;Maradi;AC-06;Artisanat;Individuel;F;Artisanat;3;465000;465000;0;0;21,5;10;22/11/2026;Gage de matériel
+MC-2026-0630;Zinder;AC-10;Commerce;Groupe solidaire;F;Commerce;1;120000;120000;0;0;21,0;6;23/11/2026;Caution solidaire
+MC-2026-0631;Niamey;AC-02;Commerce;Groupe solidaire;F;Commerce;1;180000;180000;0;0;21,5;12;24/11/2026;Caution solidaire
+MC-2026-0632;Maradi;AC-06;Commerce;Groupe solidaire;F;Commerce;1;85000;85000;0;0;21,0;12;24/11/2026;Caution solidaire
+MC-2026-0633;Zinder;AC-08;Campagne agricole;Groupe solidaire;F;Agriculture;1;95000;95000;0;0;17,0;8;25/11/2026;Aucune
+MC-2026-0634;Tahoua;AC-11;Embouche;Groupe solidaire;F;Élevage;2;260000;260000;0;0;20,0;6;25/11/2026;Caution solidaire
+MC-2026-0635;Zinder;AC-10;Commerce;Groupe solidaire;F;Commerce;4;160000;160000;0;0;21,0;6;26/11/2026;Caution solidaire
+MC-2026-0636;Zinder;AC-09;Équipement;Individuel;F;Artisanat;1;620000;620000;0;0;18,0;24;26/11/2026;Gage de matériel
+MC-2026-0637;Niamey;AC-02;Campagne agricole;Groupe solidaire;F;Agriculture;1;50000;50000;0;0;18,0;8;27/11/2026;Caution solidaire
+MC-2026-0638;Niamey;AC-04;Embouche;Groupe solidaire;F;Élevage;3;115000;115000;0;0;20,5;9;27/11/2026;Caution solidaire
+MC-2026-0639;Maradi;AC-06;Équipement;Individuel;M;Transport;1;865000;865000;0;0;18,0;18;27/11/2026;Aucune
+MC-2026-0640;Niamey;AC-03;Commerce;Individuel;F;Commerce;1;235000;235000;0;0;21,0;6;27/11/2026;Épargne nantie

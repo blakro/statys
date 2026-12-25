@@ -50,7 +50,7 @@ export function LoginForm() {
           className="input"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          placeholder="analyste@banque.fr"
+          placeholder="analyste@institution.ne"
         />
       </div>
       <div>

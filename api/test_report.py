@@ -35,7 +35,7 @@ TINY_PNG = "data:image/png;base64," + base64.b64encode(
 def sample_payload() -> dict:
     return {
         "branding": {
-            "bank_name": "Banque de Démonstration",
+            "bank_name": "IMF de Démonstration",
             "report_title": "Portefeuille crédit T2 2026",
             "author": "A. Analyste",
             "accent_color": "#b45309",
@@ -78,7 +78,7 @@ class TestBuildHtml:
     def test_structure_complete(self):
         html = build_report_html(sample_payload())
         # Page de garde, sommaire, résumé, sections, méthodologie, annexes.
-        assert "Banque de Démonstration" in html
+        assert "IMF de Démonstration" in html
         assert "Sommaire" in html
         assert "Résumé exécutif" in html
         assert "Analyse univariée — encours_credit" in html
@@ -174,13 +174,40 @@ class TestFormatCurrency:
         assert format_currency(1000, "ZZZ") == f"1{self.NB}000"
 
 
+class TestPortefeuille:
+    @staticmethod
+    def portfolio_section() -> dict:
+        return {
+            "kind": "portfolio",
+            "title": "Qualité du portefeuille de prêts",
+            "interpretation": "PAR 30 de 6,7 % (norme : moins de 5 %).",
+            "images": [],
+            "tables": [],
+        }
+
+    def test_methode_et_source_des_normes(self):
+        payload = sample_payload()
+        payload["sections"].append(self.portfolio_section())
+        html = build_report_html(payload)
+        assert "Portefeuille à risque (PAR)" in html
+        assert "020-12-2010" in html
+        assert "Seuil de signification" in html
+
+    def test_sans_test_statistique_le_rapport_n_en_parle_pas(self):
+        payload = sample_payload()
+        payload["sections"] = [self.portfolio_section()]
+        html = build_report_html(payload)
+        assert "Seuil de signification" not in html
+        assert "tests statistiques" not in html
+
+
 class TestGabaritOuestAfricain:
     def test_devise_fcfa_par_defaut(self):
         # Sans champ currency, le rapport retombe sur le FCFA (contexte UEMOA).
         html = build_report_html(sample_payload())
         assert "FCFA" in html
         assert "franc CFA (XOF)" in html
-        assert "secret bancaire" in html
+        assert "secret professionnel" in html
 
     def test_lieu_dans_bloc_signature(self):
         payload = sample_payload()
@@ -194,8 +221,8 @@ class TestGabaritOuestAfricain:
         payload["branding"]["currency"] = "none"
         html = build_report_html(payload)
         assert "franc CFA (XOF)" not in html
-        # Le secret bancaire reste mentionné (indépendant de la devise).
-        assert "secret bancaire" in html
+        # Le secret professionnel reste mentionné (indépendant de la devise).
+        assert "secret professionnel" in html
 
     def test_devise_euro(self):
         payload = sample_payload()

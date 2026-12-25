@@ -2,7 +2,7 @@
 
 /**
  * Zone d'identité du header :
- *  - Clerk actif : sélecteur d'organisation (= banque, avec gestion des
+ *  - Clerk actif : sélecteur d'organisation (= institution, avec gestion des
  *    membres et invitations intégrée), badge de rôle, menu utilisateur ;
  *  - mode démo : e-mail + déconnexion, avec badge « démo ».
  */

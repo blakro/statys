@@ -1,5 +1,5 @@
 /**
- * Rôles Statys au sein d'une organisation (= une banque).
+ * Rôles Statys au sein d'une organisation (= une institution).
  *
  * Correspondance avec les rôles Clerk :
  *  - org:admin   → « admin »    : gère l'organisation (membres, invitations) ;
@@ -13,7 +13,7 @@
 export type StatysRole = "admin" | "analyste" | "lecteur";
 
 export const ROLE_LABELS: Record<StatysRole, string> = {
-  admin: "Administrateur banque",
+  admin: "Administrateur",
   analyste: "Analyste",
   lecteur: "Lecteur seul",
 };

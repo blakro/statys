@@ -6,9 +6,10 @@ import { useSession } from "@/lib/store";
 
 const TABS = [
   { href: "/app/donnees", label: "1. Données" },
-  { href: "/app/univariee", label: "2. Analyse univariée" },
-  { href: "/app/bivariee", label: "3. Analyse bivariée" },
-  { href: "/app/rapport", label: "4. Rapport" },
+  { href: "/app/portefeuille", label: "2. Portefeuille" },
+  { href: "/app/univariee", label: "3. Analyse univariée" },
+  { href: "/app/bivariee", label: "4. Analyse bivariée" },
+  { href: "/app/rapport", label: "5. Rapport" },
 ];
 
 export function AppNav() {
