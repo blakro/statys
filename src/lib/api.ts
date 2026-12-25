@@ -349,6 +349,8 @@ export interface ReportPayload {
     exec_note: string;
     /** Jour de l'export chez l'utilisateur (aaaa-mm-jj) : le serveur, à l'heure UTC, daterait de la veille. */
     generated_on: string;
+    /** Date d'arrêté des données (aaaa-mm-jj), ou null si elle n'est pas précisée. */
+    as_of: string | null;
     /** Lieu d'établissement (ex. Niamey), pour le bloc signature. */
     location: string;
     /** Identité affichée en annexe ; le journal d'audit y ajoute celle que le serveur a vérifiée. */
@@ -362,6 +364,10 @@ export interface ReportPayload {
     interpretation: string;
     images: { title: string; data_uri: string }[];
     tables: { title: string; columns: string[]; rows: (string | number)[][] }[];
+    /** Page de synthèse seulement. */
+    indicators?: { label: string; value: string; note: string; met: boolean | null }[];
+    points?: string[];
+    notes?: string[];
   }[];
 }
 

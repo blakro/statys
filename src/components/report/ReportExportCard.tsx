@@ -34,7 +34,7 @@ export function ReportExportCard({ identity }: { identity: SessionIdentity }) {
       </button>
       <p className="mt-2 text-xs text-slate-500">
         Vous pouvez changer d&apos;onglet pendant la génération : le téléchargement démarrera tout
-        seul. Structure : page de garde, sommaire, résumé exécutif, une section par analyse,
+        seul. Structure : page de garde, sommaire, synthèse ou résumé, une section par analyse,
         méthodologie, annexes.
       </p>
       {phase.step === "done" && (

@@ -83,11 +83,12 @@ export function ReportSections({ dataset }: { dataset: Dataset }) {
                 {subtitle && <div className="truncate text-xs text-slate-500">{subtitle}</div>}
               </label>
               <div className="flex items-center gap-1 text-slate-500">
-                {(
-                  [
-                    [-1, "↑", "Monter", i === 0],
-                    [1, "↓", "Descendre", i === reportEntries.length - 1],
-                  ] as const
+                {(kind === "synthesis"
+                  ? [] // Elle ouvre toujours le rapport.
+                  : ([
+                      [-1, "↑", "Monter", i === 0 || reportEntries[i - 1].kind === "synthesis"],
+                      [1, "↓", "Descendre", i === reportEntries.length - 1],
+                    ] as const)
                 ).map(([offset, arrow, action, atEnd]) => (
                   // Pas « disabled » : arrivé au bout de la liste, le bouton perdrait le focus.
                   <button

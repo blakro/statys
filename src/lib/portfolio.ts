@@ -115,11 +115,40 @@ export function dimensions(dataset: Dataset, used: PortfolioColumns): ColumnMeta
   );
 }
 
+/** Répartitions qu'une institution de microfinance suit d'habitude, dans l'ordre du rapport type. */
+const STANDARD_DIMENSIONS: { label: string; match: RegExp }[] = [
+  { label: "agence", match: /\b(agence|caisse|guichet|succursale|antenne|point de service)s?\b/ },
+  {
+    label: "agent de crédit",
+    match: /\b(agent|gestionnaire|conseiller|charge (de|du) (pret|credit|clientele|portefeuille))s?\b/,
+  },
+  { label: "produit", match: /\bproduits?\b/ },
+  { label: "type de prêt", match: /\b(type|nature|categorie) (de |du |d )?(pret|credit)s?\b/ },
+  { label: "sexe", match: /\b(sexe|genre)\b/ },
+  { label: "cycle", match: /\bcycles?\b/ },
+];
+
+/** Colonnes tenant une répartition habituelle ; à défaut, la répartition proposée d'abord. */
+export function standardDimensions(
+  dataset: Dataset,
+  used: PortfolioColumns
+): { name: string; label: string }[] {
+  const candidates = dimensions(dataset, used);
+  const taken = new Set<string>();
+  const found = STANDARD_DIMENSIONS.flatMap(({ label, match }) => {
+    const column = candidates.find((c) => !taken.has(c.name) && match.test(plain(c.name)));
+    if (!column) return [];
+    taken.add(column.name);
+    return [{ name: column.name, label }];
+  });
+  if (found.length > 0) return found;
+  const fallback = defaultDimension(candidates);
+  return fallback === null ? [] : [{ name: fallback, label: fallback }];
+}
+
 /** Répartition proposée d'abord : l'agence si une colonne en porte le nom. */
 export function defaultDimension(candidates: ColumnMeta[]): string | null {
-  const byAgency = candidates.find((c) =>
-    /\b(agence|caisse|guichet|succursale|antenne|point de service)s?\b/.test(plain(c.name))
-  );
+  const byAgency = candidates.find((c) => STANDARD_DIMENSIONS[0].match.test(plain(c.name)));
   return (byAgency ?? candidates.find((c) => c.type === "categorical") ?? candidates[0])?.name ?? null;
 }
 
@@ -143,6 +172,8 @@ export interface Portfolio {
   total: Slice;
   /** Par PAR 30 décroissant, ou dans l'ordre des valeurs si la répartition est numérique (cycle). */
   groups: Slice[];
+  /** Encours de chaque prêt en retard de 30 jours ou plus, du plus gros au plus petit. */
+  riskyLoans: number[];
   /** Lignes écartées, faute d'un encours positif. */
   skipped: { settled: number; negative: number; missing: number };
   /** Une ligne « TOTAL » du fichier a été écartée. */
@@ -230,6 +261,7 @@ export function buildPortfolio(
   const total = new Accumulator();
   const groups = new Map<string, Accumulator>();
   const skipped = { settled: 0, negative: 0, missing: 0 };
+  const riskyLoans: number[] = [];
   let implausibleDelays = 0;
   const totalRow = findTotalRow(outstanding);
 
@@ -243,6 +275,7 @@ export function buildPortfolio(
 
     const days = daysLate[i];
     if (days !== null && days > MAX_PLAUSIBLE_DAYS) implausibleDelays++;
+    if (days !== null && bandOf(days) >= FIRST_RISKY_BAND) riskyLoans.push(amount);
     total.add(amount, days, granted?.[i] ?? null);
     if (groupIndex < 0) return;
     const cell = row[groupIndex] ?? null;
@@ -259,6 +292,7 @@ export function buildPortfolio(
   return {
     total: total.slice("Ensemble"),
     groups: [...groups].map(([label, group]) => group.slice(label)).sort(compare),
+    riskyLoans: riskyLoans.sort((a, b) => b - a),
     skipped,
     hasTotalRow: totalRow >= 0,
     implausibleDelays,

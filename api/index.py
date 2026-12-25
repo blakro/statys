@@ -196,6 +196,14 @@ class ReportTable(BaseModel):
     rows: list[list[str | int | float]]
 
 
+class ReportIndicator(BaseModel):
+    label: str
+    value: str
+    note: str = ""
+    # Norme respectée ou non ; None pour un chiffre sans norme.
+    met: bool | None = None
+
+
 class ReportSection(BaseModel):
     kind: str
     title: str
@@ -203,6 +211,10 @@ class ReportSection(BaseModel):
     interpretation: str = ""
     images: list[ReportImage] = []
     tables: list[ReportTable] = []
+    # Page de synthèse (kind « synthesis ») : chiffres clés, points à surveiller, réserves.
+    indicators: list[ReportIndicator] = []
+    points: list[str] = []
+    notes: list[str] = []
 
 
 class ReportBranding(BaseModel):
@@ -224,6 +236,8 @@ class ReportContext(BaseModel):
     exec_note: str = ""
     # Jour de l'export chez l'utilisateur ; à défaut, celui du serveur (UTC).
     generated_on: datetime.date | None = None
+    # Date d'arrêté des données, si l'analyste l'a précisée.
+    as_of: datetime.date | None = None
     # Lieu d'établissement du rapport (ex. Niamey), utilisé dans le bloc signature.
     location: str = ""
     # Identité affichée en annexe ; le journal d'audit y ajoute celle qu'il a vérifiée.
@@ -255,7 +269,7 @@ def audit(event: str, request: Request, **details: object) -> None:
 @app.post("/api/py/report/pdf")
 def api_report_pdf(payload: ReportInput, request: Request) -> Response:
     """
-    Rapport PDF premium : page de garde, sommaire, résumé exécutif, une
+    Rapport PDF premium : page de garde, sommaire, synthèse ou résumé exécutif, une
     section par analyse, méthodologie, annexes. Rendu HTML/CSS → PDF
     (WeasyPrint). Sans état : le PDF part dans la réponse, rien n'est stocké.
     """

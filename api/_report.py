@@ -6,9 +6,10 @@ arrivent du navigateur en PNG (data URI) : ils sont capturés côté client par
 Plotly, ce qui garantit des figures identiques à l'écran sans embarquer de
 moteur de rendu graphique dans la fonction serverless.
 
-Structure du document : page de garde (identité de l'institution), sommaire, résumé
-exécutif, une section par analyse (graphique + tableau + interprétation),
-méthodologie (tests utilisés et pourquoi), annexes.
+Structure du document : page de garde (identité de l'institution), sommaire,
+synthèse d'une page (rapport type de portefeuille) ou, à défaut, résumé exécutif,
+une section par analyse (graphique + tableau + interprétation), méthodologie
+(tests utilisés et pourquoi), annexes.
 
 L'API reste sans état : le PDF est renvoyé dans la réponse, rien n'est écrit
 sur disque.
@@ -182,7 +183,7 @@ METHODOLOGY: dict[str, dict[str, str]] = {
 }
 
 #: Analyses purement descriptives : un rapport qui n'en contient pas d'autres ne parle pas de tests.
-KINDS_WITHOUT_TEST = {"portfolio", "univariate-categorical"}
+KINDS_WITHOUT_TEST = {"synthesis", "portfolio", "univariate-categorical"}
 
 TEMPLATE = """<!DOCTYPE html>
 <html lang="fr">
@@ -233,6 +234,25 @@ TEMPLATE = """<!DOCTYPE html>
   .exec ul { padding-left: 5mm; }
   .exec li { margin-bottom: 2.5mm; }
 
+  /* ---- Synthèse : tout doit tenir sur une page ---- */
+  .synthesis { page-break-before: always; font-size: 9pt; line-height: 1.45; }
+  .synthesis .headline { font-size: 11pt; line-height: 1.4; font-weight: 600; color: #0f1c2e; margin: 0 0 3mm 0; }
+  .synthesis h3 { margin: 3.5mm 0 1.5mm 0; }
+  .synthesis ul { padding-left: 5mm; margin: 0; }
+  .synthesis li { margin-bottom: 1mm; }
+  .synthesis .tiles { table-layout: fixed; margin: 0; }
+  .synthesis .tiles td { border: 0.5pt solid #cbd5e1; padding: 2mm 2.5mm; vertical-align: top; }
+  .synthesis .tiles .wide { width: 27%; }
+  .synthesis .tiles .label, .synthesis .tiles .note { font-size: 7pt; line-height: 1.35; color: #475569; }
+  .synthesis .tiles .value { font-size: 12pt; line-height: 1.6; font-weight: 700; color: #0f1c2e; white-space: nowrap; }
+  .synthesis .tiles .met { color: #047857; font-weight: 600; }
+  .synthesis .tiles .exceeded { color: #b45309; font-weight: 600; }
+  .synthesis figure { margin: 0; }
+  .synthesis figure img { max-height: 52mm; }
+  .synthesis .ranking { margin: 0 0 2mm 0; font-size: 8pt; }
+  .synthesis .reserve { font-size: 7.5pt; line-height: 1.4; color: #92400e; margin: 2mm 0 0 0; }
+  .synthesis .analyst { margin: 3mm 0 0 0; }
+
   /* ---- Sections d'analyse ---- */
   .interpretation { background: #f0f4fa; border-left: 3pt solid {{ branding.accent_color }}; padding: 3mm 4mm; margin: 4mm 0; page-break-inside: avoid; }
   .interpretation .label { font-size: 7.5pt; text-transform: uppercase; letter-spacing: 0.1em; color: #416cae; margin-bottom: 1mm; }
@@ -264,10 +284,11 @@ TEMPLATE = """<!DOCTYPE html>
   {% if branding.logo_data_uri %}<div class="logo"><img src="{{ branding.logo_data_uri }}" alt="Logo de l'établissement"></div>{% endif %}
   <div class="brand">{{ branding.bank_name }}</div>
   <h1>{{ branding.report_title }}</h1>
-  <div class="subtitle">Rapport d'analyse statistique</div>
+  <div class="subtitle">Rapport d'analyse{% if has_tests %} statistique{% endif %}</div>
   <div class="meta">
     {% if branding.author %}<div>Préparé par : {{ branding.author }}</div>{% endif %}
     <div>{% if context.location %}{{ context.location }}, le {% endif %}{{ generated_date }}</div>
+    {% if as_of_date %}<div>Situation au {{ as_of_date }}</div>{% endif %}
     <div>Source : {{ context.file_name }} — {{ context.row_count|plural("ligne") }}, {{ context.column_count|plural("colonne") }}</div>
     {% if currency %}<div>Devise : {{ currency.label }} — {{ currency.name }}</div>{% endif %}
     <div class="confidential">Document confidentiel — secret professionnel</div>
@@ -277,7 +298,7 @@ TEMPLATE = """<!DOCTYPE html>
 <div class="toc">
   <h2>Sommaire</h2>
   <ol>
-    <li><a href="#exec">1. Résumé exécutif</a></li>
+    <li><a href="#exec">1. {{ synthesis.title if synthesis else "Résumé exécutif" }}</a></li>
     {% for s in sections %}
     <li><a href="#s{{ loop.index }}">{{ loop.index + 1 }}. {{ s.title }}</a></li>
     {% endfor %}
@@ -286,6 +307,40 @@ TEMPLATE = """<!DOCTYPE html>
   </ol>
 </div>
 
+{% if synthesis %}
+<div class="synthesis" id="exec">
+  <h2>1. {{ synthesis.title }}</h2>
+  <p class="muted">{% if as_of_date %}Situation au {{ as_of_date }} — {% endif %}{{ synthesis.subtitle }}{% if currency %} — montants en {{ currency.label }}{% endif %}</p>
+  <p class="headline">{{ synthesis.interpretation }}</p>
+  <table class="tiles"><tr>
+    {% for i in synthesis.indicators %}
+    <td{% if loop.first %} class="wide"{% endif %}>
+      <div class="label">{{ i.label }}</div>
+      <div class="value">{{ i.value }}</div>
+      {% if i.met is not none %}<div class="note {{ 'met' if i.met else 'exceeded' }}">{{ "✓ Respectée" if i.met else "▲ Dépassée" }}</div>{% endif %}
+      <div class="note">{{ i.note }}</div>
+    </td>
+    {% endfor %}
+  </tr></table>
+  {% if synthesis.notes %}<p class="reserve"><strong>À savoir avant de citer ces chiffres.</strong> {{ synthesis.notes|join(" ") }}</p>{% endif %}
+  {% if synthesis.points %}
+  <h3>À retenir</h3>
+  <ul>{% for p in synthesis.points %}<li>{{ p }}</li>{% endfor %}</ul>
+  {% endif %}
+  {% for t in synthesis.tables %}
+  <h3>{{ t.title }}</h3>
+  <table class="ranking">
+    <thead><tr>{% for c in t.columns %}<th{% if loop.index > 2 %} class="num"{% endif %}>{{ c }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for row in t.rows %}<tr>{% for cell in row %}<td{% if loop.index > 2 %} class="num"{% endif %}>{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+  </table>
+  {% endfor %}
+  {% for img in synthesis.images %}
+  <h3>{{ img.title }}</h3>
+  <figure><img src="{{ img.data_uri }}" alt="{{ img.title }}"></figure>
+  {% endfor %}
+  {% if context.exec_note %}<p class="analyst"><strong>Note de l'analyste.</strong> {{ context.exec_note }}</p>{% endif %}
+</div>
+{% else %}
 <div class="exec" id="exec">
   <h2>1. Résumé exécutif</h2>
   {% if context.exec_note %}<p>{{ context.exec_note }}</p>{% endif %}
@@ -300,6 +355,7 @@ TEMPLATE = """<!DOCTYPE html>
     {% endfor %}
   </ul>
 </div>
+{% endif %}
 
 {% for s in sections %}
 <div class="section" id="s{{ loop.index }}">
@@ -362,6 +418,7 @@ TEMPLATE = """<!DOCTYPE html>
       <tr><td>Lignes</td><td class="num">{{ context.row_count|decimal(0) }}</td></tr>
       <tr><td>Colonnes</td><td class="num">{{ context.column_count }}</td></tr>
       {% if context.import_options %}<tr><td>Options d'import</td><td class="num">{{ context.import_options }}</td></tr>{% endif %}
+      {% if as_of_date %}<tr><td>Données arrêtées au</td><td class="num">{{ as_of_date }}</td></tr>{% endif %}
       {% if currency %}<tr><td>Devise</td><td class="num">{{ currency.label }} — {{ currency.name }}</td></tr>{% endif %}
       <tr><td>Moteur statistique</td><td class="num">Python {{ versions.python }} — scipy {{ versions.scipy }}</td></tr>
       <tr><td>Généré le</td><td class="num">{% if context.location %}{{ context.location }}, {% endif %}{{ generated_date }}</td></tr>
@@ -419,14 +476,19 @@ def build_report_html(payload: dict) -> str:
                 t["title"] = (t.get("title") or "") + f" (tronqué à {MAX_TABLE_ROWS} lignes)"
 
     kinds = {s.get("kind") for s in sections}
+    synthesis = next((s for s in sections if s.get("kind") == "synthesis"), None)
+    if synthesis:
+        # Elle remplace le résumé exécutif et repose sur la même méthode que le portefeuille.
+        sections = [s for s in sections if s is not synthesis]
+        kinds.add("portfolio")
     methodology = [METHODOLOGY[k] for k in METHODOLOGY if k in kinds]
 
     import platform
 
     import scipy
 
-    day = (payload.get("context") or {}).get("generated_on") or datetime.date.today()
-    generated_date = f"{day.day}{'er' if day.day == 1 else ''} {MONTHS_FR[day.month - 1]} {day.year}"
+    context = payload.get("context") or {}
+    as_of = context.get("as_of")
 
     branding = payload.get("branding") or {}
     # Devise : défaut FCFA (contexte UEMOA). « none » = choix explicite d'aucune
@@ -457,14 +519,21 @@ def build_report_html(payload: dict) -> str:
             _css_string(f"{branding['bank_name']} — {branding['report_title']}")
         ),
         currency=currency,
-        context=payload.get("context") or {},
+        context=context,
+        synthesis=synthesis,
         sections=sections,
         methodology=methodology,
         has_tests=bool(kinds - KINDS_WITHOUT_TEST),
-        generated_date=generated_date,
+        generated_date=_long_date(context.get("generated_on") or datetime.date.today()),
+        as_of_date=_long_date(as_of) if as_of else None,
         max_unsplit_rows=MAX_UNSPLIT_ROWS,
         versions={"python": platform.python_version(), "scipy": scipy.__version__},
     )
+
+
+def _long_date(day: datetime.date) -> str:
+    """« 1er décembre 2026 »."""
+    return f"{day.day}{'er' if day.day == 1 else ''} {MONTHS_FR[day.month - 1]} {day.year}"
 
 
 def _plural(count: int, noun: str) -> str:

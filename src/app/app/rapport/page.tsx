@@ -7,6 +7,7 @@ import { StaleSectionsNotice } from "@/components/StaleSectionsNotice";
 import { ReportExportCard } from "@/components/report/ReportExportCard";
 import { ReportFormCard } from "@/components/report/ReportFormCard";
 import { ReportSections } from "@/components/report/ReportSections";
+import { StandardReportCard } from "@/components/report/StandardReportCard";
 
 export default function RapportPage() {
   const dataset = useSession((s) => s.dataset);
@@ -32,6 +33,7 @@ export default function RapportPage() {
       </div>
 
       <StaleSectionsNotice />
+      <StandardReportCard dataset={dataset} />
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <ReportSections dataset={dataset} />

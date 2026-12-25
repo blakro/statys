@@ -80,6 +80,41 @@ describe("colonnes du portefeuille", () => {
     expect(session().staleEntries).toHaveLength(2);
   });
 
+  it("place le rapport type en tête et garde les autres analyses à la suite", async () => {
+    const lines = Array.from({ length: 8 }, (_, i) => `${i % 2 ? "Dosso" : "Zinder"};${100 + i};${i * 10}`);
+    await importText(["agence;encours;jours_retard", ...lines].join("\n"));
+    session().addReportEntry(section("moyenne", ["encours"]));
+    session().prepareStandardReport();
+
+    const ids = () => session().reportEntries.map((e) => e.id);
+    expect(ids()).toEqual(["synthesis", "portfolio", "portfolio:agence", "moyenne"]);
+    expect(session().reportForm.reportTitle).toBe("Suivi du portefeuille de prêts");
+
+    // Rien ne passe devant la synthèse, qui ne bouge pas non plus.
+    session().moveReportEntry("portfolio", -1);
+    session().moveReportEntry("synthesis", 1);
+    expect(ids()[0]).toBe("synthesis");
+
+    // Refaire le rapport type remet une section décochée ou retirée, sans doublon.
+    session().includeReportEntry(false, "portfolio");
+    session().removeReportEntry("portfolio:agence");
+    session().updateReportForm({ reportTitle: "Mon titre" });
+    session().prepareStandardReport();
+    expect(ids()).toEqual(["synthesis", "portfolio", "portfolio:agence", "moyenne"]);
+    expect(session().reportEntries.every((e) => e.included)).toBe(true);
+    expect(session().reportForm.reportTitle).toBe("Mon titre");
+
+    // Changer de colonne périme aussi la synthèse.
+    session().setPortfolioColumns({ granted: null });
+    expect(ids()).toEqual(["moyenne"]);
+  });
+
+  it("ne prépare rien sans encours ni retard", async () => {
+    await importText("agence;montant\nA;100\nB;200");
+    session().prepareStandardReport();
+    expect(session().reportEntries).toEqual([]);
+  });
+
   it("oublie les colonnes choisies quand un autre fichier est importé", async () => {
     await importText("agence;encours\nA;100\nB;200");
     session().setPortfolioColumns({ daysLate: "encours" });

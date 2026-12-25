@@ -16,7 +16,8 @@ import {
 } from "./dataset";
 import { parseFile, ParseError } from "./parse";
 import { ApiError, clearApiCache } from "./api";
-import type { PortfolioColumns } from "./portfolio";
+import { PortfolioColumns, resolveColumns } from "./portfolio";
+import { standardReport } from "./portfolio-report";
 import { ReportEntry, ReportSection } from "./report";
 import {
   buildReport,
@@ -56,6 +57,8 @@ interface SessionState {
   setPortfolioColumns: (changes: Partial<PortfolioColumns>) => void;
   setPortfolioDimension: (name: string) => void;
   addReportEntry: (section: ReportSection) => void;
+  /** Place les sections du rapport type en tête, dans leur ordre ; les autres analyses suivent. */
+  prepareStandardReport: () => void;
   removeReportEntry: (id: string) => void;
   /** Coche ou décoche une section, ou toutes si `id` est omis. */
   includeReportEntry: (included: boolean, id?: string) => void;
@@ -71,19 +74,21 @@ function releaseReport({ reportPhase }: Pick<SessionState, "reportPhase">) {
   if (reportPhase.step === "done") URL.revokeObjectURL(reportPhase.url);
 }
 
+const STANDARD_REPORT_TITLE = "Suivi du portefeuille de prêts";
+
 /** Le portefeuille d'un nouveau fichier se lit d'après ses propres colonnes. */
 const FRESH_PORTFOLIO = { portfolioColumns: {}, portfolioDimension: null };
 
 /**
  * Rapport d'un nouveau fichier : l'identité de l'établissement reste valable, pas
- * le titre ni la note, qui parlaient du fichier précédent.
+ * le titre, la note ni la date d'arrêté, qui parlaient du fichier précédent.
  */
 function freshReport(state: Pick<SessionState, "reportForm" | "reportPhase">) {
   releaseReport(state);
   return {
     reportEntries: [],
     staleEntries: [],
-    reportForm: { ...state.reportForm, reportTitle: "", execNote: "" },
+    reportForm: { ...state.reportForm, reportTitle: "", execNote: "", asOf: "" },
     reportPhase: { step: "idle" } as const,
   };
 }
@@ -200,7 +205,7 @@ export const useSession = create<SessionState>((set, get) => ({
     set({
       portfolioColumns: { ...get().portfolioColumns, ...changes },
       // Toutes les sections du portefeuille reposent sur ces colonnes, même celles d'une autre répartition.
-      ...dropEntries(get(), (e) => e.kind === "portfolio"),
+      ...dropEntries(get(), (e) => e.kind === "portfolio" || e.kind === "synthesis"),
     }),
 
   setPortfolioDimension: (portfolioDimension: string) => set({ portfolioDimension }),
@@ -213,6 +218,21 @@ export const useSession = create<SessionState>((set, get) => ({
     if (index >= 0) next[index] = { ...section, included: reportEntries[index].included };
     else next.push({ ...section, included: true });
     set({ reportEntries: next, staleEntries: staleEntries.filter((e) => e.id !== section.id) });
+  },
+
+  prepareStandardReport: () => {
+    const { dataset, portfolioColumns, reportEntries, staleEntries, reportForm } = get();
+    const sections = dataset && standardReport(dataset, resolveColumns(dataset, portfolioColumns));
+    if (!sections) return;
+    const isStandard = ({ id }: { id: string }) => sections.some((s) => s.id === id);
+    set({
+      reportEntries: [
+        ...sections.map((s) => ({ ...s, included: true })),
+        ...reportEntries.filter((e) => !isStandard(e)),
+      ],
+      staleEntries: staleEntries.filter((e) => !isStandard(e)),
+      reportForm: { ...reportForm, reportTitle: reportForm.reportTitle || STANDARD_REPORT_TITLE },
+    });
   },
 
   removeReportEntry: (id: string) =>
@@ -230,6 +250,8 @@ export const useSession = create<SessionState>((set, get) => ({
     const from = next.findIndex((e) => e.id === id);
     const to = from + offset;
     if (from < 0 || to < 0 || to >= next.length) return;
+    // La synthèse ouvre toujours le rapport.
+    if (next[from].kind === "synthesis" || next[to].kind === "synthesis") return;
     [next[from], next[to]] = [next[to], next[from]];
     set({ reportEntries: next });
   },
