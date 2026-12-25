@@ -15,6 +15,7 @@ const CURRENCIES = [
 /** Le logo part dans la requête avec les graphiques : il doit rester léger. */
 const MAX_LOGO_BYTES = 500_000;
 
+/** Champs de texte libre d'une ligne. */
 type TextField = "bankName" | "reportTitle" | "author" | "location";
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
@@ -104,6 +105,20 @@ export function ReportFormCard({ orgName }: { orgName: string }) {
       <Field label="Titre du rapport">
         {text("reportTitle", "Suivi du portefeuille de prêts — novembre 2026")}
       </Field>
+      <div>
+        <Field label="Date d'arrêté des données (optionnel)">
+          <input
+            type="date"
+            className="input"
+            value={form.asOf}
+            onChange={(e) => update({ asOf: e.target.value })}
+            aria-describedby="as-of-hint"
+          />
+        </Field>
+        <p id="as-of-hint" className="mt-1 text-xs text-slate-500">
+          Jour de l&apos;extraction de vos prêts : un PAR ne vaut qu&apos;à une date donnée.
+        </p>
+      </div>
       <div className="grid grid-cols-[1fr_auto] gap-4">
         <Field label="Auteur">{text("author", "Direction du crédit")}</Field>
         <Field label="Couleur">
@@ -133,7 +148,7 @@ export function ReportFormCard({ orgName }: { orgName: string }) {
           </select>
         </Field>
       </div>
-      <Field label="Note du résumé exécutif (optionnel)">
+      <Field label="Note de synthèse (optionnel)">
         <textarea
           className="input min-h-[70px]"
           value={form.execNote}

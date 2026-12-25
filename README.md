@@ -4,7 +4,8 @@ Plateforme multi-tenant pour les institutions de microfinance (IMF) de la zone
 UEMOA. Un analyste importe la liste de ses prêts (CSV, Excel), suit le
 portefeuille à risque (PAR 30, 90 et 180) par agence, agent de crédit ou produit,
 explore chaque variable (analyses univariées et bivariées avec sélection
-automatique des tests statistiques) et exporte un rapport PDF.
+automatique des tests statistiques) et exporte un rapport PDF, qu'une synthèse
+d'une page peut ouvrir.
 
 📄 **[Rapport pédagogique d'exemple](docs/rapport-pedagogique-statys.pdf)** —
 généré par la plateforme sur le jeu de démonstration (portefeuille de
@@ -202,6 +203,24 @@ reconnaître. Le calcul se fait dans le navigateur (`src/lib/portfolio.ts`) :
 Le PAR décrit le jour de l'extraction. Le suivre de mois en mois demande une
 extraction par mois.
 
+## Rapport type
+
+« Préparer le rapport type », dans les onglets Portefeuille et Rapport, assemble
+en un clic (`src/lib/portfolio-report.ts`) :
+
+1. une **synthèse d'une page** pour la direction ou les bailleurs : encours et PAR
+   face aux normes, encours à régulariser pour revenir sous la norme, poids des dix
+   plus gros prêts à risque, retards de moins de 30 jours, part des femmes, groupe
+   le plus risqué de chaque répartition ;
+2. la qualité du portefeuille ;
+3. le PAR par agence, agent de crédit, produit, type de prêt, sexe et cycle, pour
+   les colonnes que leur nom permet de reconnaître (`STANDARD_DIMENSIONS`).
+
+Les analyses déjà faites dans les autres onglets suivent. La synthèse remplace le
+résumé exécutif et ouvre toujours le rapport ; les autres sections se décochent et
+se déplacent. Une réserve sur les données, comme un retard non renseigné, y figure
+avant les conclusions. Elle ne cite aucun prêt en particulier.
+
 ## Rapport adapté à la microfinance ouest-africaine (UEMOA)
 
 Le formulaire d'export (onglet Rapport) propose des options adaptées aux
@@ -212,6 +231,8 @@ institutions de la zone UEMOA (Niger, Sénégal, Côte d'Ivoire…) :
   formatage des montants suit la convention ouest-africaine (espace insécable
   comme séparateur de milliers, virgule décimale, FCFA sans décimales) via
   `format_currency()` dans `api/_report.py`.
+- **Date d'arrêté** : jour de l'extraction des prêts, rappelé sur la page de
+  garde, dans la synthèse et en annexe.
 - **Lieu** : réutilisé dans le bloc de signature « Fait à …, le … » et sur la
   page de garde.
 - **Logo de l'institution** : PNG/JPEG (500 Ko max), affiché en page de
@@ -279,3 +300,6 @@ institutions de la zone UEMOA (Niger, Sénégal, Côte d'Ivoire…) :
    comparés aux normes de la BCEAO, encours par ancienneté du retard, prêt moyen,
    répartition par agence, agent de crédit, produit, sexe ou cycle), textes et
    jeu de démonstration adaptés aux IMF.
+9. ✅ **Phase 9** — Rapport type : synthèse d'une page pour la direction ou les
+   bailleurs, puis détail du risque, préparés en un clic ; date d'arrêté des
+   données.

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo } from "react";
 import type { Dataset } from "@/lib/dataset";
 import {
@@ -8,6 +9,7 @@ import {
   dimensions,
   PortfolioColumns,
   resolveColumns,
+  standardDimensions,
 } from "@/lib/portfolio";
 import { useSession } from "@/lib/store";
 import { WarningNotice } from "@/components/AnalysisParts";
@@ -20,9 +22,14 @@ function PortfolioAnalysis({ dataset, used }: { dataset: Dataset; used: Portfoli
   const { outstanding, daysLate, granted } = used;
   const chosen = useSession((s) => s.portfolioDimension);
   const setPortfolioDimension = useSession((s) => s.setPortfolioDimension);
+  const prepareStandardReport = useSession((s) => s.prepareStandardReport);
 
   const candidates = useMemo(() => dimensions(dataset, used), [dataset, used]);
   const dimension = candidates.some((c) => c.name === chosen) ? chosen : defaultDimension(candidates);
+  const label = useMemo(
+    () => standardDimensions(dataset, used).find((d) => d.name === dimension)?.label ?? dimension,
+    [dataset, used, dimension]
+  );
   const portfolio = useMemo(
     () =>
       outstanding && daysLate
@@ -54,8 +61,13 @@ function PortfolioAnalysis({ dataset, used }: { dataset: Dataset; used: Portfoli
   return (
     <>
       <PortfolioSummary portfolio={portfolio} variables={variables} />
-      {dimension && (
-        <PortfolioBreakdown portfolio={portfolio} dimension={dimension} variables={variables}>
+      {dimension && label && (
+        <PortfolioBreakdown
+          portfolio={portfolio}
+          name={dimension}
+          label={label}
+          variables={variables}
+        >
           <label className="flex items-center gap-2 text-sm text-slate-700">
             Répartir par
             <select
@@ -72,6 +84,18 @@ function PortfolioAnalysis({ dataset, used }: { dataset: Dataset; used: Portfoli
           </label>
         </PortfolioBreakdown>
       )}
+      <div className="card flex flex-wrap items-center justify-between gap-3 border-navy-200 bg-navy-50 px-5 py-4">
+        <div>
+          <div className="text-sm font-semibold text-navy-900">Rapport type de portefeuille</div>
+          <div className="text-xs text-navy-700">
+            Une synthèse d&apos;une page pour la direction ou les bailleurs, puis le détail du
+            risque.
+          </div>
+        </div>
+        <Link href="/app/rapport" onClick={prepareStandardReport} className="btn-primary">
+          Préparer le rapport type →
+        </Link>
+      </div>
     </>
   );
 }

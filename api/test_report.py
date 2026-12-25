@@ -6,12 +6,14 @@ Tests du générateur de rapport PDF.
 
 import base64
 import datetime
+import io
 import pathlib
 import shutil
 import subprocess
 import sys
 
 import pytest
+from PIL import Image
 
 from _report import (
     MAX_TABLE_ROWS,
@@ -199,6 +201,86 @@ class TestPortefeuille:
         html = build_report_html(payload)
         assert "Seuil de signification" not in html
         assert "tests statistiques" not in html
+
+
+def standard_report_payload() -> dict:
+    """Rapport type, avec la synthèse la plus longue que l'application sache produire."""
+    chart = io.BytesIO()
+    Image.new("RGB", (900, 302), "#9db6db").save(chart, "PNG")
+    norms = [("PAR 30", "16,7 %", "5 %"), ("PAR 90", "12,6 %", "3 %"), ("PAR 180", "1 %", "2 %")]
+    payload = sample_payload()
+    payload["context"]["as_of"] = datetime.date(2026, 11, 30)
+    payload["sections"] = [
+        TestPortefeuille.portfolio_section(),
+        {
+            "kind": "synthesis",
+            "title": "Synthèse",
+            "subtitle": "12 345 prêts actifs, 1 234 prêts soldés ignorés",
+            "interpretation": "La norme de la BCEAO est dépassée pour "
+            + ", ".join(f"le {label} ({value}, au lieu de moins de {norm})" for label, value, norm in norms)
+            + ".",
+            "indicators": [
+                {"label": "Encours brut", "value": "188 476 000 000", "note": "12 345 prêts actifs", "met": None},
+                {"label": "Prêt moyen", "value": "1 521 213", "note": "montant accordé", "met": None},
+                *(
+                    {"label": label, "value": value, "note": f"norme : < {norm}", "met": label == "PAR 180"}
+                    for label, value, norm in norms
+                ),
+            ],
+            "points": ["Un point à retenir assez long pour occuper deux lignes de la page. " * 2] * 4,
+            "notes": ["Une réserve sur les données, à lire avant de citer un chiffre du rapport. "] * 7,
+            "tables": [
+                {
+                    "title": "Où le risque est le plus élevé",
+                    "columns": ["Répartition", "Groupe", "PAR 30", "Part du risque", "Part de l'encours"],
+                    "rows": [["Agent de crédit", "Un nom de groupe assez long", "20 %", "30 %", "10 %"]] * 6,
+                }
+            ],
+            "images": [
+                {
+                    "title": "PAR 30 par agence",
+                    "data_uri": "data:image/png;base64," + base64.b64encode(chart.getvalue()).decode(),
+                }
+            ],
+        },
+    ]
+    return payload
+
+
+class TestRapportType:
+    def test_la_synthese_ouvre_le_rapport_a_la_place_du_resume(self):
+        html = build_report_html(standard_report_payload())
+        assert "1. Résumé exécutif" not in html
+        assert html.index('id="exec"') < html.index("Qualité du portefeuille de prêts</h2>")
+        assert "2. Qualité du portefeuille de prêts" in html
+        assert html.count("▲ Dépassée") == 2
+        assert html.count("✓ Respectée") == 1
+        assert "montants en FCFA" in html
+
+    def test_date_d_arrete_facultative(self):
+        payload = standard_report_payload()
+        assert build_report_html(payload).count("30 novembre 2026") == 3  # garde, synthèse, annexe
+        payload["context"]["as_of"] = None
+        html = build_report_html(payload)
+        assert "Situation au" not in html
+        assert "Données arrêtées au" not in html
+
+    def test_la_synthese_seule_suffit_et_garde_sa_methode(self):
+        payload = standard_report_payload()
+        payload["sections"] = payload["sections"][1:]
+        html = build_report_html(payload)
+        assert "2. Méthodologie" in html
+        assert "020-12-2010" in html
+        assert "Seuil de signification" not in html
+
+    def test_la_synthese_tient_sur_une_page(self):
+        payload = standard_report_payload()
+        payload["sections"] = payload["sections"][1:]
+        render_pdf(payload)  # charge les bibliothèques natives avant weasyprint
+        from weasyprint import HTML
+
+        pages = HTML(string=build_report_html(payload)).render().pages
+        assert len(pages) == 5  # garde, sommaire, synthèse, méthodologie, annexes
 
 
 class TestGabaritOuestAfricain:

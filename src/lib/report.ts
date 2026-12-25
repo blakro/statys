@@ -13,6 +13,7 @@ import { formatCount } from "./format";
 import type { Figure } from "./plotly";
 
 export type ReportKind =
+  | "synthesis"
   | "portfolio"
   | "univariate-numeric"
   | "univariate-categorical"
@@ -23,6 +24,7 @@ export type ReportKind =
   | "correlation-matrix";
 
 export const REPORT_KIND_LABELS: Record<ReportKind, string> = {
+  synthesis: "Une page, en ouverture",
   portfolio: "Portefeuille de prêts",
   "univariate-numeric": "Univariée — quantitative",
   "univariate-categorical": "Univariée — qualitative",
@@ -64,6 +66,15 @@ export function printableTable(table: ReportTableSpec): Omit<ReportTableSpec, "t
   };
 }
 
+/** Contenu propre à la page de synthèse, qui ouvre le rapport. */
+export interface Synthesis {
+  /** Chiffres clés ; `met` dit si la norme est respectée, null quand il n'y en a pas. */
+  indicators: { label: string; value: string; note: string; met: boolean | null }[];
+  points: string[];
+  /** Réserves sur les données, à lire avant de citer un chiffre. */
+  notes: string[];
+}
+
 export interface ReportEntry {
   /** Identifiant stable (type + variables) : re-visiter une analyse la remplace. */
   id: string;
@@ -75,6 +86,8 @@ export interface ReportEntry {
   interpretation: string;
   figures: Figure[];
   tables: ReportTableSpec[];
+  /** Pour la section « synthesis » seulement. */
+  synthesis?: Synthesis;
   /** Faux quand l'utilisateur a décoché la section. */
   included: boolean;
 }

@@ -20,6 +20,8 @@ export interface ReportForm {
   /** Code ISO, ou « none ». Le FCFA est la monnaie de l'UEMOA. */
   currency: string;
   reportTitle: string;
+  /** Date d'arrêté des données (aaaa-mm-jj), ou vide. */
+  asOf: string;
   execNote: string;
 }
 
@@ -31,6 +33,7 @@ export const DEFAULT_REPORT_FORM: ReportForm = {
   location: "",
   currency: "XOF",
   reportTitle: "",
+  asOf: "",
   execNote: "",
 };
 
@@ -111,6 +114,7 @@ async function buildPayload(
       interpretation: entry.interpretation,
       images,
       tables: entry.tables.map(printableTable),
+      ...entry.synthesis,
     });
   }
   return {
@@ -130,6 +134,7 @@ async function buildPayload(
       import_options: describeImport(dataset, importOptions),
       exec_note: form.execNote.trim(),
       generated_on: formatIsoDay(new Date()),
+      as_of: form.asOf || null,
       exported_by: exporter.userLabel,
       organization: exporter.orgName,
     },

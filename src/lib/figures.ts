@@ -50,7 +50,7 @@ const MAX_VERTICAL_TITLE = 34;
 
 const cut = (text: string, max: number) =>
   text.length > max ? `${text.slice(0, max - 1)}…` : text;
-const shorten = (label: string) => cut(label, MAX_LABEL_LENGTH);
+export const shorten = (label: string) => cut(label, MAX_LABEL_LENGTH);
 /** Titre d'un axe vertical portant le nom d'une variable. */
 const verticalTitle = (name: string) => ({ text: cut(name, MAX_VERTICAL_TITLE) });
 

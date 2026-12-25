@@ -86,6 +86,26 @@ describe("buildReport", () => {
     expect(payload.sections[0].images[0].data_uri).toHaveLength(40);
   });
 
+  it("transmet la synthèse et la date d'arrêté", async () => {
+    imagesOf(10);
+    const synthesis = {
+      indicators: [{ label: "PAR 30", value: "6,7 %", note: "norme : < 5 %", met: false }],
+      points: ["Un point"],
+      notes: [],
+    };
+    const entries = [{ ...entry, kind: "synthesis" as const, synthesis }, entry];
+    const form = { ...source.form, asOf: "2026-11-30" };
+    await buildReport({ ...source, entries, form }, () => {});
+    await buildReport(source, () => {});
+    const [first, second] = await Promise.all(
+      vi.mocked(api.fetchReportPdf).mock.calls.map(async ([body]) => JSON.parse(await body.text()))
+    );
+    expect(first.sections[0]).toMatchObject({ kind: "synthesis", ...synthesis });
+    expect(first.sections[1]).not.toHaveProperty("points");
+    expect(first.context.as_of).toBe("2026-11-30");
+    expect(second.context.as_of).toBeNull();
+  });
+
   it("signale en annexe une décimale imposée par l'analyste", async () => {
     imagesOf(10);
     const importOptions = { ...DEFAULT_IMPORT_OPTIONS, decimalSeparator: "," as const };

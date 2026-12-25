@@ -8,6 +8,7 @@ import {
   meetsNorm,
   PortfolioColumns,
   resolveColumns,
+  standardDimensions,
 } from "../portfolio";
 import { makeDataset } from "./make-dataset";
 
@@ -83,6 +84,7 @@ describe("buildPortfolio", () => {
     expect(total.outstanding).toBe(1_000_000);
     expect(total.par).toEqual([10, 0, 0]);
     expect(total.averageGranted).toBe(600_000);
+    expect(buildPortfolio(loansLate("29", "30", "181"), used, null).riskyLoans).toEqual([100, 100]);
   });
 
   it("garde dans l'encours, hors du PAR, un prêt au retard inconnu", () => {
@@ -162,6 +164,29 @@ describe("dimensions", () => {
     expect(defaultDimension(found)).toBe("Caisse");
     expect(defaultDimension(found.slice(0, 1))).toBe("sexe");
     expect(defaultDimension([])).toBeNull();
+  });
+});
+
+describe("standardDimensions", () => {
+  const rows = Array.from({ length: 12 }, (_, i) => [...Array(5).fill(`v${i % 3}`), "100", "0"]);
+  const found = (...names: string[]) =>
+    standardDimensions(
+      makeDataset([...names.map(category), numeric("encours"), numeric("retard")], rows),
+      used
+    );
+
+  it("reconnaît les répartitions habituelles, dans l'ordre du rapport", () => {
+    expect(found("Genre", "Type de crédit", "Chargé de prêt", "Village", "Point de service")).toEqual([
+      { name: "Point de service", label: "agence" },
+      { name: "Chargé de prêt", label: "agent de crédit" },
+      { name: "Type de crédit", label: "type de prêt" },
+      { name: "Genre", label: "sexe" },
+    ]);
+  });
+
+  it("n'emploie un nom usuel qu'une fois, et se rabat sur la première répartition possible", () => {
+    expect(found("agence", "code agence", "a", "b", "c")).toEqual([{ name: "agence", label: "agence" }]);
+    expect(found("village", "a", "b", "c", "d")).toEqual([{ name: "village", label: "village" }]);
   });
 });
 

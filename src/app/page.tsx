@@ -103,7 +103,7 @@ const FEATURES = [
     step: "4",
     accent: "bg-violet-400 text-navy-950",
     title: "Rapport PDF prêt à diffuser",
-    body: "Page de garde à vos couleurs et à votre logo, sommaire, interprétations automatiques, méthodologie, montants en FCFA, mention du secret professionnel et bloc de signature.",
+    body: "Un rapport type prêt en un clic : synthèse d'une page pour la direction ou les bailleurs, puis le détail du risque. À vos couleurs, avec votre logo, la méthodologie et un bloc de signature.",
   },
 ];
 
